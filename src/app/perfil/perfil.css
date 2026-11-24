@@ -1,0 +1,382 @@
+
+/* ================================
+   ATELIER - MI PERFIL
+================================ */
+
+.perfil-page {
+  min-height: 100vh;
+  padding: 55px 5%;
+  background-color: #F4F0E8;
+  color: #171717;
+}
+
+/* CABECERA */
+
+.perfil-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  padding: 20px 5%;
+  background-color: #F4F0E8;
+  border-bottom: 1px solid #D5C7B5;
+}
+
+.perfil-logo {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: Georgia, serif;
+  font-size: 24px;
+  font-weight: normal;
+  letter-spacing: 5px;
+  text-decoration: none;
+  color: #171717;
+}
+
+.perfil-nav {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  margin-left: auto;
+}
+
+.perfil-nav a {
+  text-decoration: none;
+  color: #625D55;
+  font-size: 11px;
+  letter-spacing: 1px;
+  transition: color 0.25s ease;
+}
+
+.perfil-nav a:hover {
+  color: #A99A88;
+}
+
+/* ENCABEZADO DE PERFIL */
+
+.perfil-encabezado {
+  text-align: center;
+  margin: 20px auto 55px;
+}
+
+.perfil-etiqueta {
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #A99A88;
+  margin-bottom: 15px;
+}
+
+.perfil-titulo {
+  font-family: Georgia, serif;
+  font-size: clamp(38px, 5vw, 65px);
+  font-weight: normal;
+  letter-spacing: 2px;
+  margin: 0 0 15px;
+}
+
+.perfil-subtitulo {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #777064;
+}
+
+/* CONTENIDO */
+
+.perfil-contenido {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* SECCIONES */
+
+.perfil-card {
+  background-color: transparent;
+  border: 1px solid #D5C7B5;
+  padding: 35px;
+  margin: 0 auto 35px;
+}
+
+.perfil-card h2 {
+  font-family: Georgia, serif;
+  font-size: 27px;
+  font-weight: normal;
+  letter-spacing: 1px;
+  color: #171717;
+  margin: 0 0 30px;
+}
+
+/* FORMULARIO */
+
+.perfil-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.perfil-formulario label {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #625D55;
+}
+
+.perfil-formulario input,
+.perfil-formulario textarea {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid #D5C7B5;
+  background-color: #F9F7F2;
+  color: #171717;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.25s ease;
+}
+
+.perfil-formulario input:focus,
+.perfil-formulario textarea:focus {
+  border-color: #A99A88;
+}
+
+.perfil-formulario input::placeholder,
+.perfil-formulario textarea::placeholder {
+  color: #A99A88;
+}
+
+/* BOTONES */
+
+.perfil-btn {
+  padding: 13px 20px;
+  border: 1px solid #171717;
+  background-color: #171717;
+  color: #FFFFFF;
+  cursor: pointer;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+}
+
+.perfil-btn:hover {
+  background-color: #A99A88;
+  border-color: #A99A88;
+}
+
+.perfil-btn-secundario {
+  background-color: transparent;
+  color: #171717;
+  border: 1px solid #D5C7B5;
+}
+
+.perfil-btn-secundario:hover {
+  background-color: #E9E2D8;
+  border-color: #A99A88;
+}
+
+/* DIRECCIONES */
+
+.perfil-direcciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.perfil-direccion {
+  padding: 25px;
+  border: 1px solid #D5C7B5;
+  background-color: #F9F7F2;
+  transition: transform 0.3s ease;
+}
+
+.perfil-direccion:hover {
+  transform: translateY(-3px);
+}
+
+.perfil-direccion h3 {
+  font-family: Georgia, serif;
+  font-size: 22px;
+  font-weight: normal;
+  margin: 0 0 15px;
+  color: #171717;
+}
+
+.perfil-direccion p {
+  font-size: 13px;
+  color: #777064;
+  line-height: 1.8;
+}
+
+.perfil-direccion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.perfil-direccion-acciones button {
+  padding: 10px 13px;
+  background-color: transparent;
+  border: 1px solid #D5C7B5;
+  color: #625D55;
+  cursor: pointer;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+}
+
+.perfil-direccion-acciones button:hover {
+  background-color: #E9E2D8;
+  color: #171717;
+}
+
+.perfil-direccion-predeterminada {
+  color: #A99A88;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* MENSAJES */
+
+.perfil-mensaje {
+  margin: 15px 0;
+  font-size: 13px;
+  color: #777064;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+  .perfil-page {
+    padding: 45px 4%;
+  }
+
+  .perfil-direcciones {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .perfil-page {
+    padding: 35px 18px;
+  }
+
+  .perfil-header {
+    padding: 20px 0;
+  }
+
+  .perfil-logo {
+    font-size: 18px;
+    letter-spacing: 3px;
+  }
+
+  .perfil-nav {
+    gap: 15px;
+  }
+
+  .perfil-nav a {
+    font-size: 10px;
+  }
+
+  .perfil-encabezado {
+    margin-bottom: 35px;
+  }
+
+  .perfil-titulo {
+    font-size: 40px;
+  }
+
+  .perfil-card {
+    padding: 22px;
+  }
+
+  .perfil-card h2 {
+    font-size: 23px;
+  }
+
+  .perfil-direccion {
+    padding: 20px;
+  }
+
+  .perfil-direccion-acciones {
+    gap: 8px;
+  }
+}
+ç/* ===== CORRECCIÓN DEL HEADER ATELIER ===== */
+
+.perfil-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  position: relative;
+  padding: 20px 5%;
+  border-bottom: 1px solid #D5C7B5;
+}
+
+.perfil-header .perfil-nav:first-child {
+  grid-column: 1;
+  justify-self: start;
+  margin: 0;
+}
+
+.perfil-header .perfil-logo {
+  grid-column: 2;
+  position: static;
+  transform: none;
+  justify-self: center;
+  font-family: Georgia, serif;
+  font-size: 24px;
+  letter-spacing: 5px;
+}
+
+.perfil-header .perfil-nav:last-child {
+  grid-column: 3;
+  justify-self: end;
+  margin: 0;
+}
+
+/* Adaptación a móviles */
+@media (max-width: 600px) {
+  .perfil-header {
+    grid-template-columns: 1fr auto 1fr;
+    padding: 18px 0;
+  }
+
+  .perfil-header .perfil-logo {
+    font-size: 17px;
+    letter-spacing: 3px;
+  }
+
+  .perfil-header .perfil-nav {
+    gap: 10px;
+  }
+
+  .perfil-header .perfil-nav a {
+    font-size: 9px;
+  }
+}
+/* ===== CERRAR SESIÓN ===== */
+
+.perfil-cerrar-sesion {
+  background: transparent;
+  border: none;
+  color: #625D55;
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 0;
+  transition: color 0.25s ease;
+}
+
+.perfil-cerrar-sesion:hover {
+  color: #A99A88;
+}
+
+@media (max-width: 600px) {
+  .perfil-cerrar-sesion {
+    font-size: 9px;
+  }
+}

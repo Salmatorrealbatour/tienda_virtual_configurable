@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+# Imágenes cargadas dinámicamente
+/public/uploads/*
+# Archivos de instrucciones de asistentes IA
+.agents/
+.claude/
+.windsurf/
+
+# Archivos de diagnóstico y pruebas
+consultar-usuarios.cjs
+diagnostic-shadow.sql
+prisma/schema_backup.prisma
+src/lib/test-password-reset.ts

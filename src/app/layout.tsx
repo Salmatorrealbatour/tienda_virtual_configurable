@@ -27,3 +27,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
+
+<nav className="w-full bg-white border-b border-[#E6E5E1] px-6 py-4 flex justify-between">
+  <a href="/" className="font-semibold text-[#1C1B14]">Tienda</a>
+  <a href="/carrito" className="text-[#F26522] font-medium">Carrito</a>
+</nav>
