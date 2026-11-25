@@ -1,14 +1,13 @@
-
+import { sendPasswordResetEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 import { createPasswordResetData } from "@/lib/password-reset";
+import { limitarSolicitudes } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-
     const email = body.email;
 
-    // 1. Validar que el correo sea un texto y no esté vacío
     if (typeof email !== "string" || !email.trim()) {
       return Response.json(
         { message: "El correo es obligatorio" },
@@ -16,7 +15,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Validar el formato del correo
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(email.trim())) {
@@ -26,17 +24,26 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Normalizar el correo
     const normalizedEmail = email.trim().toLowerCase();
 
-    // 4. Buscar al usuario
+    const limite = limitarSolicitudes(normalizedEmail);
+
+    if (!limite.permitido) {
+      return Response.json(
+        {
+          message:
+            "Has realizado demasiadas solicitudes. Inténtalo de nuevo dentro de 15 minutos.",
+        },
+        { status: 429 }
+      );
+    }
+
     const user = await prisma.user.findUnique({
       where: {
         email: normalizedEmail,
       },
     });
 
-    // 5. Respuesta genérica si no existe
     if (!user) {
       return Response.json({
         message:
@@ -44,10 +51,8 @@ export async function POST(request: Request) {
       });
     }
 
-    // 6. Generar token, hash y expiración
     const resetData = createPasswordResetData();
 
-    // 7. Guardar el hash y la expiración
     await prisma.user.update({
       where: {
         id: user.id,
@@ -58,23 +63,24 @@ export async function POST(request: Request) {
       },
     });
 
-    // 8. Construir el enlace de recuperación
-    const appUrl = process.env.APP_URL;
+    try {
+      await sendPasswordResetEmail(user.email, resetData.token);
+    } catch (emailError) {
+      // Si falla el envío, invalidamos el token generado.
 
-    if (!appUrl) {
-      throw new Error("APP_URL no está configurada");
+      await prisma.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          resetPasswordToken: null,
+          resetPasswordExpires: null,
+        },
+      });
+
+      throw emailError;
     }
 
-    const resetUrl = new URL("/reset-password", appUrl);
-
-    resetUrl.searchParams.set("token", resetData.token);
-
-    // 9. En el siguiente paso enviaremos resetUrl por correo
-    // Nunca devolver el token en la respuesta pública.
-
-    console.log("Enlace de recuperación preparado.");
-
-    // 10. Respuesta pública
     return Response.json({
       message:
         "Si la cuenta existe, recibirás instrucciones para recuperar tu contraseña.",

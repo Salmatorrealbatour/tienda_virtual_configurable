@@ -1,17 +1,18 @@
-import { NextResponse } from 'next/server';
+
+import { NextResponse } from "next/server";
 
 export async function POST() {
   const response = NextResponse.json({
-    message: 'Sesión cerrada correctamente',
+    message: "Sesión cerrada correctamente",
   });
 
-  response.cookies.set('token', '', {
+  response.cookies.set("token", "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    expires: new Date(0),
-    path: '/',
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
   });
 
   return response;
-} 
+}

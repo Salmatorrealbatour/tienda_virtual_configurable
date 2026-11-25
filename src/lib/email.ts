@@ -1,0 +1,73 @@
+import { Resend } from "resend";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+export async function sendPasswordResetEmail(
+  email: string,
+  token: string
+) {
+  const appUrl = process.env.APP_URL;
+
+  if (!appUrl) {
+    throw new Error("Falta configurar APP_URL");
+  }
+
+  const resetUrl = `${appUrl}/restablecer-password?token=${token}`;
+
+  const { data, error } = await resend.emails.send({
+    from: "ATELIER <onboarding@resend.dev>",
+    to: email,
+    subject: "Recuperación de contraseña | ATELIER",
+    html: `
+      <div style="font-family: Arial, sans-serif; background-color: #f5f1e9; padding: 40px; text-align: center;">
+        <h1 style="letter-spacing: 8px; font-family: serif;">ATELIER</h1>
+
+        <h2>Recupera tu contraseña</h2>
+
+        <p>
+          Hemos recibido una solicitud para restablecer la contraseña
+          de tu cuenta.
+        </p>
+
+        <p>
+          Haz clic en el siguiente botón para crear una nueva contraseña:
+        </p>
+
+        <a
+          href="${resetUrl}"
+          style="
+            display: inline-block;
+            background-color: #171717;
+            color: #ffffff;
+            padding: 15px 30px;
+            text-decoration: none;
+            margin: 20px;
+          "
+        >
+          RESTABLECER CONTRASEÑA
+        </a>
+
+        <p>
+          Este enlace caduca en 15 minutos.
+        </p>
+
+        <p>
+          Si no solicitaste este cambio, puedes ignorar este correo.
+        </p>
+
+        <hr style="margin: 30px 0;">
+
+        <p style="color: #777; font-size: 12px;">
+          ATELIER · Recuperación segura de cuenta
+        </p>
+      </div>
+    `,
+  });
+
+  if (error) {
+    console.error("Error enviando email:", error);
+    throw new Error("No se pudo enviar el correo");
+  }
+
+  return data;
+}

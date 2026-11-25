@@ -1,23 +1,40 @@
-'use client';
+"use client";
 
-
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState } from "react";
+import Link from "next/link";
 
 export default function RecuperarPasswordPage() {
-  const [email, setEmail] = useState('');
-  const [mensaje, setMensaje] = useState('');
+  const [email, setEmail] = useState("");
+  const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    setMensaje('Esta función estará disponible próximamente.');
+    setMensaje("");
+    setCargando(true);
+
+    try {
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+
+      setMensaje(data.message);
+    } catch {
+      setMensaje("Ha ocurrido un error. Inténtalo de nuevo.");
+    } finally {
+      setCargando(false);
+    }
   }
 
   return (
     <main className="min-h-screen bg-[#F4F0E8] flex flex-col items-center justify-center px-6">
-
       <Link
         href="/login"
         className="absolute top-8 left-8 text-sm text-[#171717] hover:underline"
@@ -26,7 +43,6 @@ export default function RecuperarPasswordPage() {
       </Link>
 
       <div className="w-full max-w-md">
-
         <h1 className="text-center text-4xl tracking-[0.25em] text-[#171717] font-serif mb-4">
           ATELIER
         </h1>
@@ -43,7 +59,6 @@ export default function RecuperarPasswordPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-
           <div>
             <label
               htmlFor="email"
@@ -66,9 +81,9 @@ export default function RecuperarPasswordPage() {
           <button
             type="submit"
             disabled={cargando}
-            className="w-full bg-[#171717] text-white py-3 text-sm tracking-widest hover:bg-[#333] transition"
+            className="w-full bg-[#171717] text-white py-3 text-sm tracking-widest hover:bg-[#333] transition disabled:opacity-50"
           >
-            ENVIAR INSTRUCCIONES
+            {cargando ? "ENVIANDO..." : "ENVIAR INSTRUCCIONES"}
           </button>
 
           {mensaje && (
@@ -76,7 +91,6 @@ export default function RecuperarPasswordPage() {
               {mensaje}
             </p>
           )}
-
         </form>
 
         <div className="text-center mt-8">
@@ -87,7 +101,6 @@ export default function RecuperarPasswordPage() {
             Volver a iniciar sesión
           </Link>
         </div>
-
       </div>
     </main>
   );
