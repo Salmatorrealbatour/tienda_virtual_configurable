@@ -5,11 +5,8 @@ import { verificarAdministrador } from '@/lib/auth';
 export async function POST(req: Request) {
   const admin = await verificarAdministrador(req);
 
-  if (!admin) {
-    return NextResponse.json(
-      { message: 'No autorizado' },
-      { status: 401 }
-    );
+if (!admin.autorizado) {
+    return admin.respuesta;
   }
 
   try {
