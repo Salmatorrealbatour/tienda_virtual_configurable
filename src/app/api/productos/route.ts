@@ -4,19 +4,13 @@ import { prisma } from '@/lib/prisma';
 export async function GET() {
   try {
     const productos = await prisma.product.findMany({
+      where: { active: true },
       orderBy: { id: 'desc' },
-      include: { 
+      include: {
         category: true,
       },
     });
-console.log(
-  "Productos y categorías:",
-  productos.map((p) => ({
-    id: p.id,
-    name: p.name,
-    category: p.category,
-  }))
-  );
+
     return NextResponse.json(productos);
   } catch (error) {
     console.error('Error al listar productos:', error);
