@@ -4,6 +4,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
+type Variante = {
+  id?: number;
+  size: string;
+  stock: number;
+};
+
 type Producto = {
   id: number;
   name: string;
@@ -13,12 +19,20 @@ type Producto = {
   stock: number;
   imageUrl: string | null;
   categoryId: number | null;
+  variants?: Variante[];
 };
 
 type Categoria = {
   id: number;
   name: string;
 };
+
+const TALLAS_ROPA = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+const TALLAS_CALZADO = Array.from({ length: 15 }, (_, i) =>
+  String(i + 34)
+);
+
+const TALLAS_DISPONIBLES = [...TALLAS_ROPA, ...TALLAS_CALZADO];
 
 export default function EditarProductoPage() {
   const params = useParams<{ id: string }>();
@@ -35,12 +49,22 @@ export default function EditarProductoPage() {
     categoryId: '',
   });
 
+  const [variantes, setVariantes] = useState<Variante[]>([]);
+  const [tallaNueva, setTallaNueva] = useState('');
+  const [stockNuevo, setStockNuevo] = useState('0');
+
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [imagen, setImagen] = useState<File | null>(null);
+
+  // Stock total calculado a partir de las variantes
+  const stockTotal = variantes.reduce(
+    (total, variante) => total + variante.stock,
+    0
+  );
 
   // Cargar producto
   useEffect(() => {
@@ -63,6 +87,14 @@ export default function EditarProductoPage() {
           imageUrl: producto.imageUrl ?? '',
           categoryId: producto.categoryId?.toString() ?? '',
         });
+
+        setVariantes(
+          (producto.variants ?? []).map((v) => ({
+            id: v.id,
+            size: v.size,
+            stock: v.stock,
+          }))
+        );
       } catch {
         setError('No se pudieron cargar los datos del producto.');
       } finally {
@@ -106,6 +138,63 @@ export default function EditarProductoPage() {
     });
   }
 
+  // Añadir talla
+  function agregarTalla() {
+    setError('');
+
+    if (!tallaNueva) {
+      setError('Selecciona una talla.');
+      return;
+    }
+
+    if (variantes.some((v) => v.size === tallaNueva)) {
+      setError('Esta talla ya está añadida.');
+      return;
+    }
+
+    const stock = Number(stockNuevo);
+
+    if (!Number.isInteger(stock) || stock < 0) {
+      setError('El stock debe ser un entero igual o mayor que cero.');
+      return;
+    }
+
+    setVariantes([
+      ...variantes,
+      {
+        size: tallaNueva,
+        stock,
+      },
+    ]);
+
+    setTallaNueva('');
+    setStockNuevo('0');
+  }
+
+  // Cambiar stock de una talla
+  function cambiarStockTalla(index: number, valor: string) {
+    const stock = Number(valor);
+
+    if (!Number.isInteger(stock) || stock < 0) {
+      return;
+    }
+
+    setVariantes((actuales) =>
+      actuales.map((variante, i) =>
+        i === index
+          ? { ...variante, stock }
+          : variante
+      )
+    );
+  }
+
+  // Eliminar talla
+  function eliminarTalla(index: number) {
+    setVariantes((actuales) =>
+      actuales.filter((_, i) => i !== index)
+    );
+  }
+
   // Guardar cambios
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -123,7 +212,6 @@ export default function EditarProductoPage() {
     }
 
     const precioEuros = Number(form.price);
-    const stock = Number(form.stock);
 
     if (
       form.price.trim() === '' ||
@@ -135,12 +223,8 @@ export default function EditarProductoPage() {
       return;
     }
 
-    if (
-      form.stock.trim() === '' ||
-      !Number.isInteger(stock) ||
-      stock < 0
-    ) {
-      setError('El stock debe ser un entero igual o mayor que cero.');
+    if (variantes.length === 0) {
+      setError('Añade al menos una talla.');
       setGuardando(false);
       return;
     }
@@ -157,12 +241,24 @@ export default function EditarProductoPage() {
       datos.append('name', form.name.trim());
       datos.append('slug', form.slug.trim());
       datos.append('description', form.description.trim());
+
       datos.append(
         'price',
         String(Math.round(precioEuros * 100))
       );
-      datos.append('stock', String(stock));
+
+      datos.append('stock', String(stockTotal));
       datos.append('categoryId', form.categoryId);
+
+      datos.append(
+        'variants',
+        JSON.stringify(
+          variantes.map((v) => ({
+            size: v.size,
+            stock: v.stock,
+          }))
+        )
+      );
 
       if (imagen) {
         datos.append('image', imagen);
@@ -183,7 +279,6 @@ export default function EditarProductoPage() {
 
       router.push('/admin');
       router.refresh();
-
     } catch (err) {
       setError(
         err instanceof Error
@@ -254,17 +349,111 @@ export default function EditarProductoPage() {
             onChange={handleChange}
           />
 
-          <input
-            name="stock"
-            type="number"
-            aria-label="Stock disponible"
-            value={form.stock}
-            min="0"
-            step="1"
-            required
-            className="w-full border border-[#E6E5E1] rounded-lg p-2"
-            onChange={handleChange}
-          />
+          {/* Stock general calculado */}
+          <div>
+            <label className="block mb-2 font-medium">
+              Stock total
+            </label>
+
+            <input
+              type="number"
+              value={stockTotal}
+              readOnly
+              className="w-full border border-[#E6E5E1] rounded-lg p-2 bg-gray-100"
+            />
+          </div>
+
+          {/* Gestión de tallas */}
+          <div className="border border-[#E6E5E1] rounded-lg p-4 space-y-4">
+            <h2 className="font-semibold text-lg">
+              Tallas y stock
+            </h2>
+
+            <div className="flex gap-2">
+              <select
+                value={tallaNueva}
+                onChange={(e) => setTallaNueva(e.target.value)}
+                className="flex-1 border border-[#E6E5E1] rounded-lg p-2"
+              >
+                <option value="">Seleccionar talla</option>
+
+                <optgroup label="Ropa">
+                  {TALLAS_ROPA.map((talla) => (
+                    <option key={talla} value={talla}>
+                      {talla}
+                    </option>
+                  ))}
+                </optgroup>
+
+                <optgroup label="Calzado">
+                  {TALLAS_CALZADO.map((talla) => (
+                    <option key={talla} value={talla}>
+                      {talla}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={stockNuevo}
+                onChange={(e) => setStockNuevo(e.target.value)}
+                aria-label="Stock de nueva talla"
+                className="w-24 border border-[#E6E5E1] rounded-lg p-2"
+              />
+
+              <button
+                type="button"
+                onClick={agregarTalla}
+                className="bg-[#F26522] text-white px-4 rounded-lg"
+              >
+                Añadir
+              </button>
+            </div>
+
+            {variantes.length === 0 && (
+              <p className="text-sm text-gray-500">
+                Este producto todavía no tiene tallas configuradas.
+              </p>
+            )}
+
+            {variantes.map((variante, index) => (
+              <div
+                key={variante.id ?? variante.size}
+                className="flex items-center gap-3 border-b border-[#E6E5E1] pb-3"
+              >
+                <span className="font-medium flex-1">
+                  Talla {variante.size}
+                </span>
+
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={variante.stock}
+                  aria-label={`Stock talla ${variante.size}`}
+                  onChange={(e) =>
+                    cambiarStockTalla(index, e.target.value)
+                  }
+                  className="w-24 border border-[#E6E5E1] rounded-lg p-2"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => eliminarTalla(index)}
+                  className="text-red-600 hover:text-red-800"
+                >
+                  Eliminar
+                </button>
+              </div>
+            ))}
+
+            <p className="text-sm text-gray-600">
+              Stock total: <strong>{stockTotal}</strong>
+            </p>
+          </div>
 
           {/* Imagen del producto */}
           <div>
@@ -296,7 +485,7 @@ export default function EditarProductoPage() {
             )}
           </div>
 
-          {/* Categoría del producto */}
+          {/* Categoría */}
           <div>
             <label className="block mb-2 font-medium">
               Categoría

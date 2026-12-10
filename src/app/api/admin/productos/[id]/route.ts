@@ -1,71 +1,22 @@
+
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verificarAdministrador } from '@/lib/auth';
-import { writeFile, mkdir } from 'fs/promises';
+import { writeFile, mkdir, unlink } from 'fs/promises';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { unlink } from 'fs/promises';
-import { error } from 'console';
 
 export async function GET(
   req: Request,
-  { params }: {params: Promise<{id: string}> }
-){
-  try{
-
-    const auth = await verificarAdministrador(req);
-
-if (!auth.autorizado) {
-  return auth.respuesta;
-}
-    const {id }= await params;
-    const productoId = Number(id);
-
-    if (!Number.isInteger(productoId) || productoId<= 0 ){
-      return NextResponse.json(
-        {message: "ID de producto no  válido" },
-        {status: 400}
-      );
-    }
-
-    const producto = await prisma.product.findUnique({
-      where: {id: productoId },
-    });
-
-    if(!producto) {
-      return NextResponse.json(
-        {message: " El producto no existe"},
-        {status: 404 }
-      );
-    }
-
-    return NextResponse.json(producto);
-  }catch (error) {
-    console.error ("Error al consultar el producto:", error);
-
-    return NextResponse.json(
-      {message: "Error al consultar el producto"},
-      {status:500 }
-    );
-  }
-}
-
-
-export async function PUT(
-  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  let rutaArchivo: string | null = null;
-
   try {
-    // 1. Comprobar que es administrador
     const auth = await verificarAdministrador(req);
 
     if (!auth.autorizado) {
       return auth.respuesta;
     }
 
-    // 2. Obtener y validar el ID
     const { id } = await params;
     const productoId = Number(id);
 
@@ -76,7 +27,54 @@ export async function PUT(
       );
     }
 
-    // 3. Comprobar que el producto existe
+    const producto = await prisma.product.findUnique({
+      where: { id: productoId },
+      include: {
+        variants: true,
+      },
+    });
+
+    if (!producto) {
+      return NextResponse.json(
+        { message: 'El producto no existe' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json(producto);
+  } catch (error) {
+    console.error('Error al consultar el producto:', error);
+
+    return NextResponse.json(
+      { message: 'Error al consultar el producto' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  let rutaArchivo: string | null = null;
+
+  try {
+    const auth = await verificarAdministrador(req);
+
+    if (!auth.autorizado) {
+      return auth.respuesta;
+    }
+
+    const { id } = await params;
+    const productoId = Number(id);
+
+    if (!Number.isInteger(productoId) || productoId <= 0) {
+      return NextResponse.json(
+        { message: 'ID de producto no válido' },
+        { status: 400 }
+      );
+    }
+
     const productoExistente = await prisma.product.findUnique({
       where: { id: productoId },
     });
@@ -88,26 +86,24 @@ export async function PUT(
       );
     }
 
-    // 4. Recibir los datos del formulario
     const body = await req.formData();
 
     const name = body.get('name');
     const slug = body.get('slug');
     const description = body.get('description');
     const priceTexto = body.get('price');
-    const stockTexto = body.get('stock');
     const categoryTexto = body.get('categoryId');
     const image = body.get('image');
+    const variantsTexto = body.get('variants');
 
     const price = Number(priceTexto);
-    const stock = Number(stockTexto);
 
     const categoryId =
-      typeof categoryTexto === 'string' && categoryTexto.trim() !== ''
+      typeof categoryTexto === 'string' &&
+      categoryTexto.trim() !== ''
         ? Number(categoryTexto)
         : null;
 
-    // 5. Validar los datos
     if (
       typeof name !== 'string' ||
       !name.trim() ||
@@ -119,19 +115,18 @@ export async function PUT(
       priceTexto.trim() === '' ||
       !Number.isSafeInteger(price) ||
       price < 0 ||
-      typeof stockTexto !== 'string' ||
-      stockTexto.trim() === '' ||
-      !Number.isInteger(stock) ||
-      stock < 0 ||
       (
         categoryId !== null &&
         (!Number.isInteger(categoryId) || categoryId <= 0)
       ) ||
+      typeof variantsTexto !== 'string' ||
       (
         image !== null &&
-        (!(image instanceof File) ||
+        (
+          !(image instanceof File) ||
           image.size === 0 ||
-          !image.type.startsWith('image/'))
+          !image.type.startsWith('image/')
+        )
       )
     ) {
       return NextResponse.json(
@@ -140,12 +135,64 @@ export async function PUT(
       );
     }
 
-    // 6. Conservar la imagen anterior si no se selecciona otra
-    let imageUrl = productoExistente.imageUrl;
+    let variantes: { size: string; stock: number }[];
 
+    try {
+      variantes = JSON.parse(variantsTexto);
+    } catch {
+      return NextResponse.json(
+        { message: 'El formato de las tallas no es válido' },
+        { status: 400 }
+      );
+    }
+
+    if (
+      !Array.isArray(variantes) ||
+      variantes.length === 0 ||
+      variantes.some(
+        (v) =>
+          !v ||
+          typeof v.size !== 'string' ||
+          !v.size.trim() ||
+          !Number.isInteger(v.stock) ||
+          v.stock < 0
+      )
+    ) {
+      return NextResponse.json(
+        { message: 'Debes añadir tallas válidas con su stock' },
+        { status: 400 }
+      );
+    }
+
+    const variantesNormalizadas = variantes.map((v) => ({
+      size: v.size.trim().toUpperCase(),
+      stock: v.stock,
+    }));
+
+    const tallas = variantesNormalizadas.map((v) => v.size);
+
+    if (new Set(tallas).size !== tallas.length) {
+      return NextResponse.json(
+        { message: 'No puedes añadir una talla más de una vez' },
+        { status: 400 }
+      );
+    }
+
+    const stockTotal = variantesNormalizadas.reduce(
+      (total, variante) => total + variante.stock,
+      0
+    );
+
+    if (!Number.isSafeInteger(stockTotal)) {
+      return NextResponse.json(
+        { message: 'El stock total no es válido' },
+        { status: 400 }
+      );
+    }
+
+    let imageUrl = productoExistente.imageUrl;
     const imagenAnterior = productoExistente.imageUrl;
 
-    // 7. Guardar la nueva imagen si se ha seleccionado
     if (image instanceof File) {
       const carpeta = path.join(process.cwd(), 'public', 'uploads');
 
@@ -157,49 +204,91 @@ export async function PUT(
       rutaArchivo = path.join(carpeta, nombreArchivo);
 
       const bytes = await image.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-
-      await writeFile(rutaArchivo, buffer);
+      await writeFile(rutaArchivo, Buffer.from(bytes));
 
       imageUrl = `/uploads/${nombreArchivo}`;
     }
 
-    // 8. Actualizar el producto en PostgreSQL
-    const producto = await prisma.product.update({
-      where: { id: productoId },
-      data: {
-        name: name.trim(),
-        slug: slug.trim(),
-        description: description.trim(),
-        price,
-        stock,
-        imageUrl,
-        categoryId,
-      },
+    const producto = await prisma.$transaction(async (tx) => {
+      // Actualizar los datos generales
+      await tx.product.update({
+        where: { id: productoId },
+        data: {
+          name: name.trim(),
+          slug: slug.trim(),
+          description: description.trim(),
+          price,
+          stock: stockTotal,
+          imageUrl,
+          categoryId,
+        },
+      });
+
+      // Consultar las variantes existentes
+      const variantesExistentes = await tx.productVariant.findMany({
+        where: { productId: productoId },
+      });
+
+      // Las variantes que ya no están en el formulario se dejan
+      // con stock 0 para conservar referencias de pedidos anteriores
+      for (const existente of variantesExistentes) {
+        const nueva = variantesNormalizadas.find(
+          (v) => v.size === existente.size
+        );
+
+        await tx.productVariant.update({
+          where: { id: existente.id },
+          data: {
+            stock: nueva ? nueva.stock : 0,
+          },
+        });
+      }
+
+      // Crear las tallas nuevas que aún no existen
+      for (const variante of variantesNormalizadas) {
+        const existe = variantesExistentes.some(
+          (v) => v.size === variante.size
+        );
+
+        if (!existe) {
+          await tx.productVariant.create({
+            data: {
+              productId: productoId,
+              size: variante.size,
+              stock: variante.stock,
+            },
+          });
+        }
+      }
+
+      // Devolver el producto actualizado con sus variantes
+      return tx.product.findUnique({
+        where: { id: productoId },
+        include: {
+          variants: true,
+        },
+      });
     });
 
-   if (
-  imagenAnterior &&
-  imagenAnterior !== imageUrl &&
-  imagenAnterior.startsWith('/uploads/')
-) {
-  const rutaAnterior = path.join(
-    process.cwd(),
-    'public',
-    imagenAnterior.replace(/^\/uploads\//, 'uploads/')
-  );
+    if (
+      imagenAnterior &&
+      imagenAnterior !== imageUrl &&
+      imagenAnterior.startsWith('/uploads/')
+    ) {
+      const rutaAnterior = path.join(
+        process.cwd(),
+        'public',
+        imagenAnterior.replace(/^\/uploads\//, 'uploads/')
+      );
 
-  await unlink(rutaAnterior).catch((error) => {
-    console.error('No se pudo eliminar la imagen antigua:', error);
-  });
-}
+      await unlink(rutaAnterior).catch((error) => {
+        console.error('No se pudo eliminar la imagen antigua:', error);
+      });
+    }
 
     return NextResponse.json(producto);
-
   } catch (error) {
-    // Limpiar el archivo nuevo si falla la actualización
     if (rutaArchivo) {
-      const { unlink } = await import('fs/promises');
       await unlink(rutaArchivo).catch(() => {});
     }
 
@@ -212,7 +301,7 @@ export async function PUT(
       error.code === 'P2002'
     ) {
       return NextResponse.json(
-        { message: 'Ya existe un producto con ese slug' },
+        { message: 'Ya existe un producto con ese slug o talla' },
         { status: 409 }
       );
     }

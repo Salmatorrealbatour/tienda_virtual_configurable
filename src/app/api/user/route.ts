@@ -18,8 +18,13 @@ export async function GET(req: Request) {
         id: true,
         name: true,
         email: true,
+        role: true,
       },
     });
+
+    if (!user) {
+      return NextResponse.json({ message: 'Usuario no encontrado' }, { status: 404 });
+    }
 
     return NextResponse.json(user);
   } catch (error) {

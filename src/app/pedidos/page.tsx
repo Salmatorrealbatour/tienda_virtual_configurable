@@ -1,6 +1,9 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import { storeConfig } from "@/store.tsconfig";
+import Header from "@/app/components/Header";
 
 type Producto = {
   id: number;
@@ -23,7 +26,6 @@ type Pedido = {
   items: PedidoItem[];
 };
 
-
 export default function PedidosPage() {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -40,7 +42,7 @@ export default function PedidosPage() {
 
         const datos = await respuesta.json();
         setPedidos(datos);
-      } catch (error) {
+      } catch {
         setError("No hemos podido cargar tus pedidos.");
       } finally {
         setCargando(false);
@@ -78,105 +80,107 @@ export default function PedidosPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f8f5f0] px-6 py-16 text-[#292521]">
-      <div className="mx-auto max-w-5xl">
-        <header className="mb-12">
-          <p className="mb-3 text-sm uppercase tracking-[0.3em] text-[#8b7965]">
-            ATELIER
-          </p>
+    <main className="min-h-screen bg-[#f8f5f0] text-[#292521]">
+      <Header />
 
-          <h1 className="text-4xl font-light tracking-wide">
-            Mis pedidos
-          </h1>
+      <div className="px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <header className="mb-12">
+            
 
-          <p className="mt-4 text-sm text-[#766b60]">
-            Consulta tus compras y su estado.
-          </p>
-        </header>
+            <h1 className="text-4xl font-light tracking-wide">
+              Mis pedidos
+            </h1>
 
-        {cargando && (
-          <p className="py-12 text-center text-[#766b60]">
-            Cargando tus pedidos...
-          </p>
-        )}
-
-        {error && (
-          <p className="py-12 text-center text-red-700">
-            {error}
-          </p>
-        )}
-
-        {!cargando && !error && pedidos.length === 0 && (
-          <div className="border border-[#e5ded5] bg-white p-10 text-center">
-            <h2 className="text-xl font-light">
-              Todavía no tienes pedidos
-            </h2>
-
-            <p className="mt-3 text-sm text-[#766b60]">
-              Cuando realices una compra, aparecerá aquí.
+            <p className="mt-4 text-sm text-[#766b60]">
+              Consulta tus compras y su estado.
             </p>
-          </div>
-        )}
+          </header>
 
-        {!cargando && !error && pedidos.length > 0 && (
-          <div className="space-y-6">
-            {pedidos.map((pedido) => (
-              <article
-                key={pedido.id}
-                className="border border-[#e5ded5] bg-white p-6 md:p-8"
-              >
-                <div className="flex flex-col justify-between gap-4 border-b border-[#eee8e1] pb-5 md:flex-row md:items-center">
-                  <div>
-                    <p className="text-xs uppercase tracking-widest text-[#8b7965]">
-                      Pedido #{pedido.id}
-                    </p>
+          {cargando && (
+            <p className="py-12 text-center text-[#766b60]">
+              Cargando tus pedidos...
+            </p>
+          )}
 
-                    <p className="mt-2 text-sm text-[#766b60]">
-                      {formatoFecha(pedido.createdAt)}
-                    </p>
-                  </div>
+          {error && (
+            <p className="py-12 text-center text-red-700">
+              {error}
+            </p>
+          )}
 
-                  <div className="md:text-right">
-                    <p className="text-lg font-medium">
-                      {formatoPrecio(pedido.total)}
-                    </p>
+          {!cargando && !error && pedidos.length === 0 && (
+            <div className="border border-[#e5ded5] bg-white p-10 text-center">
+              <h2 className="text-xl font-light">
+                Todavía no tienes pedidos
+              </h2>
 
-                    <span className="mt-2 inline-block border border-[#d9cbb9] px-3 py-1 text-xs tracking-wide">
-                      {estadoPedido(pedido.status)}
-                    </span>
-                  </div>
-                </div>
+              <p className="mt-3 text-sm text-[#766b60]">
+                Cuando realices una compra, aparecerá aquí.
+              </p>
+            </div>
+          )}
 
-                <div className="mt-6 space-y-5">
-                  {pedido.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-4"
-                    >
-                      <div>
-                        <h3 className="text-sm font-medium">
-                          {item.product.name}
-                        </h3>
+          {!cargando && !error && pedidos.length > 0 && (
+            <div className="space-y-6">
+              {pedidos.map((pedido) => (
+                <article
+                  key={pedido.id}
+                  className="border border-[#e5ded5] bg-white p-6 md:p-8"
+                >
+                  <div className="flex flex-col justify-between gap-4 border-b border-[#eee8e1] pb-5 md:flex-row md:items-center">
+                    <div>
+                      <p className="text-xs uppercase tracking-widest text-[#8b7965]">
+                        Pedido #{pedido.id}
+                      </p>
 
-                        <p className="mt-1 text-sm text-[#766b60]">
-                          Cantidad: {item.quantity}
-                        </p>
-
-                        <p className="mt-1 text-sm text-[#766b60]">
-                          {formatoPrecio(item.price)} / unidad
-                        </p>
-                      </div>
-
-                      <p className="text-sm font-medium">
-                        {formatoPrecio(item.price * item.quantity)}
+                      <p className="mt-2 text-sm text-[#766b60]">
+                        {formatoFecha(pedido.createdAt)}
                       </p>
                     </div>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+
+                    <div className="md:text-right">
+                      <p className="text-lg font-medium">
+                        {formatoPrecio(pedido.total)}
+                      </p>
+
+                      <span className="mt-2 inline-block border border-[#d9cbb9] px-3 py-1 text-xs tracking-wide">
+                        {estadoPedido(pedido.status)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 space-y-5">
+                    {pedido.items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-4"
+                      >
+                        <div>
+                          <h3 className="text-sm font-medium">
+                            {item.product.name}
+                          </h3>
+
+                          <p className="mt-1 text-sm text-[#766b60]">
+                            Cantidad: {item.quantity}
+                          </p>
+
+                          <p className="mt-1 text-sm text-[#766b60]">
+                            {formatoPrecio(item.price)} / unidad
+                          </p>
+                        </div>
+
+                        <p className="text-sm font-medium">
+                          {formatoPrecio(item.price * item.quantity)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );

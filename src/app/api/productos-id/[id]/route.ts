@@ -18,10 +18,16 @@ export async function GET(
       );
     }
 
-    const producto = await prisma.product.findFirst({
-      where: { id: productoId, active: true },
-    });
-
+const producto = await prisma.product.findFirst({
+  where: { id: productoId, active: true },
+  include: {
+    variants: {
+      orderBy: {
+        size: "asc",
+      },
+    },
+  },
+});
     if (!producto) {
       return NextResponse.json(
         { message: 'Producto no encontrado' },
@@ -82,7 +88,6 @@ export async function DELETE(
     });
   } catch (error) {
     console.error('Error al archivar el producto:', error);
-
     return NextResponse.json(
       { message: 'Error al archivar el producto' },
       { status: 500 }

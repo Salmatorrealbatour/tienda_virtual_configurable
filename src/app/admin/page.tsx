@@ -1,7 +1,7 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
+import Header from "../components/Header";
 
 type Producto = {
   id: number;
@@ -12,13 +12,60 @@ type Producto = {
   stock: number;
 };
 
+type Pedido = {
+  id: number;
+  total: number;
+  status: "PENDING" | "PAID" | "CANCELED" | "SHIPPED" | "DELIVERED";
+  createdAt: string;
+  user: {
+    name: string | null;
+    email: string;
+  };
+  items: {
+    id: number;
+    quantity: number;
+    price: number;
+    size: string;
+    product: {
+      name: string;
+      imageUrl: string | null;
+    };
+  }[];
+};
+
+const estadosPedido: Record<Pedido["status"], string> = {
+  PENDING: "Pendiente",
+  PAID: "Pagado",
+  CANCELED: "Cancelado",
+  SHIPPED: "Enviado",
+  DELIVERED: "Entregado",
+};
+
+function formatoPrecio(centimos: number) {
+  return (centimos / 100).toLocaleString("es-ES", {
+    style: "currency",
+    currency: "EUR",
+  });
+}
+
+function formatoFecha(fecha: string) {
+  return new Date(fecha).toLocaleDateString("es-ES", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
 export default function AdminPage() {
   const [productos, setProductos] = useState<Producto[]>([]);
-  const [cargando, setCargando] = useState(true);
+  const [pedidos, setPedidos] = useState<Pedido[]>([]);
+
+  const [cargandoProductos, setCargandoProductos] = useState(true);
+  const [cargandoPedidos, setCargandoPedidos] = useState(true);
+
   const [busqueda, setBusqueda] = useState("");
   const [filtrarStockBajo, setFiltrarStockBajo] = useState(false);
 
-  // Filtrar productos por nombre y stock
   const productosFiltrados = productos.filter((p) => {
     const coincideNombre = p.name
       .toLowerCase()
@@ -29,56 +76,79 @@ export default function AdminPage() {
     return coincideNombre && coincideStock;
   });
 
-  // Contar productos con stock bajo
   const productosStockBajo = productos.filter(
     (p) => p.stock <= 5
   ).length;
 
-  // Cargar productos
+  const pedidosPagados = pedidos.filter(
+    (p) =>
+      p.status === "PAID" ||
+      p.status === "SHIPPED" ||
+      p.status === "DELIVERED"
+  );
+
+  const ingresos = pedidosPagados.reduce(
+    (total, pedido) => total + pedido.total,
+    0
+  );
+
   useEffect(() => {
-    async function load() {
+    async function cargarProductos() {
       try {
         const res = await fetch("/api/admin/productos");
 
         if (!res.ok) {
-          throw new Error("Error al cargar los productos");
+          throw new Error("Error al cargar productos");
         }
 
         const data = await res.json();
 
-        if (Array.isArray(data)) {
-          setProductos(data);
-        } else {
-          setProductos([]);
-        }
+        setProductos(Array.isArray(data) ? data : []);
       } catch (error) {
-        console.error("Error al cargar los productos:", error);
+        console.error("Error al cargar productos:", error);
         setProductos([]);
       } finally {
-        setCargando(false);
+        setCargandoProductos(false);
       }
     }
 
-    load();
+    async function cargarPedidos() {
+      try {
+        const res = await fetch("/api/admin/ordenes");
+
+        if (!res.ok) {
+          throw new Error("Error al cargar pedidos");
+        }
+
+        const data = await res.json();
+
+        setPedidos(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Error al cargar pedidos:", error);
+        setPedidos([]);
+      } finally {
+        setCargandoPedidos(false);
+      }
+    }
+
+    cargarProductos();
+    cargarPedidos();
   }, []);
 
   return (
     <main className="min-h-screen bg-[#F4F0E8] px-6 py-12">
       <div className="max-w-6xl mx-auto">
+        <Header />
 
         {/* Cabecera */}
         <header className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-6 mb-12">
           <div>
-            <p className="text-xs tracking-[0.35em] text-[#9A8873] uppercase mb-3">
-              ATELIER · Gestión
-            </p>
-
             <h1 className="text-4xl font-serif text-[#171717]">
               Panel de administración
             </h1>
 
             <p className="text-sm text-[#777] mt-3">
-              Gestiona los productos de tu tienda.
+              Gestiona tu tienda y consulta sus pedidos.
             </p>
           </div>
 
@@ -90,21 +160,18 @@ export default function AdminPage() {
           </a>
         </header>
 
-        {/* Resumen */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-
-          {/* Total de productos */}
+        {/* Estadísticas */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
           <div className="bg-white border border-[#E5DED4] p-6">
             <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
               Productos registrados
             </p>
 
             <p className="text-3xl font-serif text-[#171717]">
-              {cargando ? "—" : productos.length}
+              {cargandoProductos ? "—" : productos.length}
             </p>
           </div>
 
-          {/* Stock bajo */}
           <button
             type="button"
             onClick={() => setFiltrarStockBajo(!filtrarStockBajo)}
@@ -125,15 +192,137 @@ export default function AdminPage() {
                   : "text-[#171717]"
               }`}
             >
-              {cargando ? "—" : productosStockBajo}
+              {cargandoProductos ? "—" : productosStockBajo}
             </p>
 
             <p className="text-xs text-[#777] mt-2">
               {filtrarStockBajo
                 ? "Mostrar todos los productos"
-                : "Pulsa para ver los productos con 5 unidades o menos"}
+                : "5 unidades o menos · Pulsa para filtrar"}
             </p>
           </button>
+
+          <div className="bg-white border border-[#E5DED4] p-6">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
+              Pedidos registrados
+            </p>
+
+            <p className="text-3xl font-serif text-[#171717]">
+              {cargandoPedidos ? "—" : pedidos.length}
+            </p>
+          </div>
+
+          <div className="bg-white border border-[#E5DED4] p-6">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
+              Ingresos de pedidos válidos
+            </p>
+
+            <p className="text-3xl font-serif text-[#171717]">
+              {cargandoPedidos ? "—" : formatoPrecio(ingresos)}
+            </p>
+
+            <p className="text-xs text-[#777] mt-2">
+              Pagados, enviados y entregados
+            </p>
+          </div>
+        </section>
+
+        {/* Pedidos recientes */}
+        <section className="mb-12">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-5">
+            <h2 className="text-lg font-serif text-[#171717]">
+              Pedidos recientes
+            </h2>
+
+            <a
+              href="/admin/ordenes"
+              className="text-sm text-[#777] hover:underline underline-offset-4"
+            >
+              Ver todos los pedidos →
+            </a>
+          </div>
+
+          {cargandoPedidos ? (
+            <div className="bg-white border border-[#E5DED4] p-10 text-center text-sm text-[#777]">
+              Cargando pedidos...
+            </div>
+          ) : pedidos.length === 0 ? (
+            <div className="bg-white border border-[#E5DED4] p-10 text-center">
+              <p className="text-sm text-[#777]">
+                Todavía no hay pedidos registrados.
+              </p>
+            </div>
+          ) : (
+            <div className="bg-white border border-[#E5DED4] overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="border-b border-[#E5DED4] bg-[#FAF8F4]">
+                  <tr>
+                    <th className="px-5 py-4 font-medium text-[#9A8873]">
+                      Pedido
+                    </th>
+                    <th className="px-5 py-4 font-medium text-[#9A8873]">
+                      Cliente
+                    </th>
+                    <th className="px-5 py-4 font-medium text-[#9A8873]">
+                      Fecha
+                    </th>
+                    <th className="px-5 py-4 font-medium text-[#9A8873]">
+                      Importe
+                    </th>
+                    <th className="px-5 py-4 font-medium text-[#9A8873]">
+                      Estado
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {pedidos.slice(0, 5).map((pedido) => (
+                    <tr
+                      key={pedido.id}
+                      className="border-b border-[#E5DED4] last:border-0 hover:bg-[#FAF8F4] transition"
+                    >
+                      <td className="px-5 py-4 text-[#171717]">
+                        #{pedido.id}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <p className="text-[#171717]">
+                          {pedido.user.name || "Sin nombre"}
+                        </p>
+                        <p className="text-xs text-[#8A8177] mt-1">
+                          {pedido.user.email}
+                        </p>
+                      </td>
+
+                      <td className="px-5 py-4 text-[#777]">
+                        {formatoFecha(pedido.createdAt)}
+                      </td>
+
+                      <td className="px-5 py-4 text-[#171717]">
+                        {formatoPrecio(pedido.total)}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span
+                          className={`inline-block px-3 py-1 text-xs ${
+                            pedido.status === "CANCELED"
+                              ? "bg-red-50 text-red-600"
+                              : pedido.status === "PENDING"
+                              ? "bg-amber-50 text-amber-700"
+                              : pedido.status === "DELIVERED"
+                              ? "bg-green-50 text-green-700"
+                              : "bg-[#F4F0E8] text-[#777]"
+                          }`}
+                        >
+                          {estadosPedido[pedido.status]}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         {/* Inventario */}
@@ -160,7 +349,7 @@ export default function AdminPage() {
           </div>
 
           {/* Estados */}
-          {cargando ? (
+          {cargandoProductos ? (
             <div className="bg-white border border-[#E5DED4] p-10 text-center text-sm text-[#777]">
               Cargando productos...
             </div>
@@ -190,7 +379,6 @@ export default function AdminPage() {
                   key={p.id}
                   className="bg-white border border-[#E5DED4] p-5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 hover:border-[#C5B5A2] transition"
                 >
-                  {/* Información del producto */}
                   <div className="flex items-center gap-4">
                     <div className="w-20 h-20 bg-[#F4F0E8] flex items-center justify-center overflow-hidden shrink-0">
                       {p.imageUrl ? (
@@ -212,18 +400,11 @@ export default function AdminPage() {
                       </h3>
 
                       <p className="text-sm text-[#8A8177] mt-2">
-                        {(p.price / 100).toLocaleString("es-ES", {
-                          style: "currency",
-                          currency: "EUR",
-                        })}
+                        {formatoPrecio(p.price)}
                       </p>
 
-                      {/* Stock */}
                       <p className="text-xs mt-2">
-                        <span className="text-[#9A8873]">
-                          Stock:
-                        </span>{" "}
-
+                        <span className="text-[#9A8873]">Stock:</span>{" "}
                         <span
                           className={
                             p.stock === 0
@@ -239,7 +420,6 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  {/* Acciones */}
                   <div className="flex items-center gap-5">
                     <a
                       href={`/admin/editar/${p.id}`}

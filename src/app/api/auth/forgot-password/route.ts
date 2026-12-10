@@ -1,35 +1,41 @@
-import { sendPasswordResetEmail } from "@/lib/email";
+
+import { NextResponse } from "next/server";
+import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 import { createPasswordResetData } from "@/lib/password-reset";
 import { limitarSolicitudes } from "@/lib/rate-limit";
 
-export async function POST(request: Request) {
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+const GENERIC_MESSAGE =
+  "Si el correo existe, te hemos enviado instrucciones para recuperar tu contraseña.";
+
+export async function POST(req: Request) {
   try {
-    const body = await request.json();
-    const email = body.email;
+    const { email } = await req.json();
 
     if (typeof email !== "string" || !email.trim()) {
-      return Response.json(
-        { message: "El correo es obligatorio" },
-        { status: 400 }
-      );
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!emailRegex.test(email.trim())) {
-      return Response.json(
-        { message: "El formato del correo no es válido" },
+      return NextResponse.json(
+        { message: "Introduce un correo válido." },
         { status: 400 }
       );
     }
 
     const normalizedEmail = email.trim().toLowerCase();
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(normalizedEmail)) {
+      return NextResponse.json(
+        { message: "El formato del correo no es válido." },
+        { status: 400 }
+      );
+    }
+
     const limite = limitarSolicitudes(normalizedEmail);
 
     if (!limite.permitido) {
-      return Response.json(
+      return NextResponse.json(
         {
           message:
             "Has realizado demasiadas solicitudes. Inténtalo de nuevo dentro de 15 minutos.",
@@ -39,39 +45,45 @@ export async function POST(request: Request) {
     }
 
     const user = await prisma.user.findUnique({
-      where: {
-        email: normalizedEmail,
-      },
+      where: { email: normalizedEmail },
+      select: { id: true, email: true },
     });
 
     if (!user) {
-      return Response.json({
-        message:
-          "Si la cuenta existe, recibirás instrucciones para recuperar tu contraseña.",
-      });
+      return NextResponse.json({ message: GENERIC_MESSAGE });
     }
 
-    const resetData = createPasswordResetData();
+    const { token, hashedToken, expires } = createPasswordResetData();
 
     await prisma.user.update({
-      where: {
-        id: user.id,
-      },
+      where: { id: user.id },
       data: {
-        resetPasswordToken: resetData.hashedToken,
-        resetPasswordExpires: resetData.expires,
+        resetPasswordToken: hashedToken,
+        resetPasswordExpires: expires,
       },
     });
 
-    try {
-      await sendPasswordResetEmail(user.email, resetData.token);
-    } catch (emailError) {
-      // Si falla el envío, invalidamos el token generado.
+    const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
+    const resetUrl = `${baseUrl}/restablecer-password?token=${token}`;
 
+    try {
+      const result = await resend.emails.send({
+        from: "Atelier <onboarding@resend.dev>",
+        to: user.email,
+        subject: "Recupera tu contraseña",
+        html: `
+          <p>Hemos recibido una solicitud para restablecer tu contraseña.</p>
+          <p><a href="${resetUrl}">Restablecer contraseña</a></p>
+          <p>El enlace caduca en 15 minutos. Si no lo pediste tú, ignora este correo.</p>
+        `,
+      });
+
+      if (result.error) {
+        throw new Error(result.error.message);
+      }
+    } catch (emailError) {
       await prisma.user.update({
-        where: {
-          id: user.id,
-        },
+        where: { id: user.id },
         data: {
           resetPasswordToken: null,
           resetPasswordExpires: null,
@@ -81,15 +93,12 @@ export async function POST(request: Request) {
       throw emailError;
     }
 
-    return Response.json({
-      message:
-        "Si la cuenta existe, recibirás instrucciones para recuperar tu contraseña.",
-    });
+    return NextResponse.json({ message: GENERIC_MESSAGE });
   } catch (error) {
-    console.error("Error en recuperación de contraseña:", error);
+    console.error("Error en forgot-password:", error);
 
-    return Response.json(
-      { message: "Ha ocurrido un error. Inténtalo más tarde." },
+    return NextResponse.json(
+      { message: GENERIC_MESSAGE },
       { status: 500 }
     );
   }

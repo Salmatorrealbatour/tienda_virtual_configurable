@@ -25,13 +25,14 @@ export default function ProductForm() {
           setCategorias(dataCategorias);
         }
 
-        if (!res.ok) {
-          throw new Error("No se pudieron cargar los productos");
-        }
-
+       if (!res.ok) {
+  const errorAPI = await res.json();
+  console.error("Error de la API /api/productos:", errorAPI);
+  throw new Error(errorAPI.message || "No se pudieron cargar los productos");
+}
         const data = await res.json();
 
-        // Adaptamos los datos de la base de datos
+        // Adaptamos los productos y sus variantes
         // al formato que utiliza nuestra tienda
         const productosAdaptados = data.map((p: any) => ({
           id: p.id,
@@ -41,6 +42,13 @@ export default function ProductForm() {
           caracteristicas: p.description,
           imagen: p.imageUrl || "/productos/bolso.jpg",
           categoryId: p.categoryId,
+
+          // Tallas disponibles de cada producto
+          variantes: (p.variants || []).map((v: any) => ({
+            id: v.id,
+            talla: v.size,
+            stock: v.stock,
+          })),
         }));
 
         setProductos(productosAdaptados);
@@ -52,8 +60,6 @@ export default function ProductForm() {
     cargarProductos();
   }, []);
 
-  // El carrito ahora se gestiona globalmente con Zustand
-
   // Filtramos los productos por categoría
   const productosFiltrados = productos.filter((producto) => {
     if (categoriaSeleccionada === null) return true;
@@ -64,9 +70,6 @@ export default function ProductForm() {
   return (
     <main className="catalogo">
       <Header />
-
-    
-  
 
       {/* Filtros de categorías */}
       <nav className="categorias" aria-label="Filtrar por categoría">

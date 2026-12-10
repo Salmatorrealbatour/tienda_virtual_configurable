@@ -1,4 +1,5 @@
-﻿import { NextResponse } from 'next/server';
+﻿
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 export async function GET() {
@@ -8,12 +9,14 @@ export async function GET() {
       orderBy: { id: 'desc' },
       include: {
         category: true,
+        variants: true,
       },
     });
 
     return NextResponse.json(productos);
   } catch (error) {
     console.error('Error al listar productos:', error);
+
     return NextResponse.json(
       { message: 'Error al obtener los productos' },
       { status: 500 }

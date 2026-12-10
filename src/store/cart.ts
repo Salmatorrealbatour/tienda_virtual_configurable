@@ -1,15 +1,26 @@
-
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Producto, ProductoCarrito } from "../app/data/productos.ts";
 
-interface CartState {
-  items: ProductoCarrito[];
+export type ProductoConTalla = Producto & {
+  talla: string;
+  variantId: number;
+  stockTalla: number;
+};
 
-  addItem: (producto: Producto) => void;
-  increaseItem: (id: number) => void;
-  decreaseItem: (id: number) => void;
-  removeItem: (id: number) => void;
+export type ItemCarrito = ProductoCarrito & {
+  talla: string;
+  variantId: number;
+  stockTalla: number;
+};
+
+interface CartState {
+  items: ItemCarrito[];
+
+  addItem: (producto: ProductoConTalla) => void;
+  increaseItem: (id: number, talla?: string) => void;
+  decreaseItem: (id: number, talla?: string) => void;
+  removeItem: (id: number, talla?: string) => void;
   clearCart: () => void;
 
   getAvailableStock: (producto: Producto) => number;
@@ -23,18 +34,23 @@ export const useCart = create<CartState>()(
       items: [],
 
       addItem: (producto) => {
+        if (producto.stockTalla <= 0) return;
+
         const existente = get().items.find(
-          (item) => item.id === producto.id
+          (item) =>
+            item.id === producto.id &&
+            item.variantId === producto.variantId
         );
 
         if (existente) {
-          if (existente.cantidad >= producto.stock) {
+          if (existente.cantidad >= producto.stockTalla) {
             return;
           }
 
           set((state) => ({
             items: state.items.map((item) =>
-              item.id === producto.id
+              item.id === producto.id &&
+              item.variantId === producto.variantId
                 ? { ...item, cantidad: item.cantidad + 1 }
                 : item
             ),
@@ -43,37 +59,45 @@ export const useCart = create<CartState>()(
           return;
         }
 
-        if (producto.stock <= 0) return;
-
         set((state) => ({
           items: [
             ...state.items,
-            { ...producto, cantidad: 1 },
+            {
+              ...producto,
+              cantidad: 1,
+            },
           ],
         }));
       },
 
-      increaseItem: (id) => {
+      increaseItem: (id, talla) => {
         const item = get().items.find(
-          (producto) => producto.id === id
+          (producto) =>
+            producto.id === id &&
+            (talla === undefined || producto.talla === talla)
         );
 
-        if (!item || item.cantidad >= item.stock) return;
+        if (!item || item.cantidad >= item.stockTalla) return;
 
         set((state) => ({
           items: state.items.map((producto) =>
-            producto.id === id
-              ? { ...producto, cantidad: producto.cantidad + 1 }
+            producto.id === id &&
+            (talla === undefined || producto.talla === talla)
+              ? {
+                  ...producto,
+                  cantidad: producto.cantidad + 1,
+                }
               : producto
           ),
         }));
       },
 
-      decreaseItem: (id) => {
+      decreaseItem: (id, talla) => {
         set((state) => ({
           items: state.items
             .map((item) =>
-              item.id === id
+              item.id === id &&
+              (talla === undefined || item.talla === talla)
                 ? { ...item, cantidad: item.cantidad - 1 }
                 : item
             )
@@ -81,20 +105,24 @@ export const useCart = create<CartState>()(
         }));
       },
 
-      removeItem: (id) => {
+      removeItem: (id, talla) => {
         set((state) => ({
-          items: state.items.filter((item) => item.id !== id),
+          items: state.items.filter(
+            (item) =>
+              item.id !== id ||
+              (talla !== undefined && item.talla !== talla)
+          ),
         }));
       },
 
       clearCart: () => set({ items: [] }),
 
       getAvailableStock: (producto) => {
-        const item = get().items.find(
-          (item) => item.id === producto.id
-        );
+        const cantidadEnCarrito = get().items
+          .filter((item) => item.id === producto.id)
+          .reduce((total, item) => total + item.cantidad, 0);
 
-        return Math.max(0, producto.stock - (item?.cantidad ?? 0));
+        return Math.max(0, producto.stock - cantidadEnCarrito);
       },
 
       totalItems: () =>

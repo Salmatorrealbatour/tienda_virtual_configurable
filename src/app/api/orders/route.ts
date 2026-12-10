@@ -17,7 +17,7 @@ export async function GET(req: Request) {
       include: {
         items: {
           include: {
-            product: true,
+            product: {select:{name: true, imageUrl: true}},
           },
         },
       },
@@ -65,13 +65,21 @@ export async function POST(req: Request) {
       );
     }
 
+    if (items.length > 50) {
+      return NextResponse.json(
+        { message: "El pedido tiene demasiado productos" },
+        { status: 400 }
+      );
+    }
+
     // Validar cada producto
     for (const item of items) {
       if (
         !Number.isInteger(Number(item.productId)) ||
         !Number.isInteger(Number(item.quantity)) ||
         Number(item.productId) <= 0 ||
-        Number(item.quantity) <= 0
+        Number(item.quantity) <= 0 ||
+        Number(item.quantity) > 100
       ) {
         return NextResponse.json(
           { message: "Los productos del pedido no son válidos" },
@@ -118,10 +126,12 @@ export async function POST(req: Request) {
       const ids = productosPedido.map((item) => item.productId);
 
       const productos = await tx.product.findMany({
-        where: {
+        where: { 
           id: {
             in: ids,
+            
           },
+          active: true,
         },
       });
 
@@ -221,24 +231,25 @@ export async function POST(req: Request) {
       },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error al crear pedido:", error);
+    const mensaje = error instanceof Error ? error.message : "";
 
-    if (error.message === "DIRECCION_NO_VALIDA") {
+    if (mensaje === "DIRECCION_NO_VALIDA") {
       return NextResponse.json(
         { message: "La dirección no existe o no te pertenece" },
         { status: 400 }
       );
     }
 
-    if (error.message === "PRODUCTO_NO_EXISTE") {
+    if (mensaje === "PRODUCTO_NO_EXISTE") {
       return NextResponse.json(
         { message: "Uno o más productos ya no están disponibles" },
         { status: 400 }
       );
     }
 
-    if (error.message === "STOCK_INSUFICIENTE") {
+    if (mensaje === "STOCK_INSUFICIENTE") {
       return NextResponse.json(
         { message: "No hay suficiente stock de uno o más productos" },
         { status: 400 }

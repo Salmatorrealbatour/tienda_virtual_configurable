@@ -1,30 +1,29 @@
-
 "use client";
 
+import { storeConfig } from "@/store.tsconfig";
 import Link from "next/link";
 import PanelCarrito from "../productos/components/PanelCarrito";
 import { useEffect, useState } from "react";
-import { UserRound, ShoppingBag, LogOut } from "lucide-react";
+import { UserRound, ShoppingBag, LogOut, ShieldCheck } from "lucide-react";
 import { useCart } from "../../store/cart";
 
 interface Usuario {
   id: number;
   name: string;
   email: string;
+  role: string;
 }
 
 export default function Header() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [cargando, setCargando] = useState(true);
-  const clearCart = useCart((state)=> state.clearCart);
+  const clearCart = useCart((state) => state.clearCart);
   const [carritoAbierto, setCarritoAbierto] = useState(false);
-  
 
   const totalProductos = useCart((state) =>
     state.items.reduce((total, item) => total + item.cantidad, 0)
   );
 
-  // Comprobamos si existe una sesión
   useEffect(() => {
     async function comprobarSesion() {
       try {
@@ -48,8 +47,6 @@ export default function Header() {
     comprobarSesion();
   }, []);
 
-  // Cerramos la sesión
-  
   async function cerrarSesion() {
     try {
       const res = await fetch("/api/auth/logout", {
@@ -59,10 +56,9 @@ export default function Header() {
       if (!res.ok) {
         throw new Error("No se pudo cerrar la sesión");
       }
-        clearCart();
 
+      clearCart();
       setUsuario(null);
-
       window.location.href = "/";
     } catch (error) {
       console.error("Error al cerrar sesión:", error);
@@ -72,16 +68,14 @@ export default function Header() {
   return (
     <header className="w-full bg-[#F5F0E8] border-b border-[#E5DED3]">
       <div className="max-w-7xl mx-auto px-8 py-6 flex items-center justify-between">
-
         <Link
           href="/"
           className="text-2xl font-serif tracking-[0.25em] text-[#29231F]"
         >
-          ATELIER
+          {storeConfig.name}
         </Link>
 
         <nav className="flex items-center gap-8 text-sm tracking-wide text-[#51483F]">
-
           <Link
             href="/"
             className="transition-colors duration-300 hover:text-[#B77B68]"
@@ -96,8 +90,14 @@ export default function Header() {
             Colección
           </Link>
 
-          <div className="flex items-center gap-5">
+          <Link
+  href="/pedidos"
+  className="transition-colors duration-300 hover:text-[#B77B68]"
+>
+  Mis pedidos
+</Link>
 
+          <div className="flex items-center gap-5">
             {!cargando && (
               <>
                 {usuario ? (
@@ -110,6 +110,17 @@ export default function Header() {
                     >
                       <UserRound size={21} strokeWidth={1.5} />
                     </Link>
+
+                    {usuario.role === "ADMIN" && (
+                      <Link
+                        href="/admin"
+                        aria-label="Panel de administración"
+                        title="Panel de administración"
+                        className="text-[#29231F] hover:text-[#B77B68] transition-colors"
+                      >
+                        <ShieldCheck size={21} strokeWidth={1.5} />
+                      </Link>
+                    )}
 
                     <button
                       onClick={cerrarSesion}
@@ -132,27 +143,27 @@ export default function Header() {
               </>
             )}
 
-          <div className="carrito-contenedor relative">
-  <button
-    onClick={() => setCarritoAbierto(!carritoAbierto)}
-    aria-label="Abrir carrito"
-    aria-expanded={carritoAbierto}
-    className="relative text-[#29231F] hover:text-[#B77B68] transition-colors"
-  >
-    <ShoppingBag size={21} strokeWidth={1.5} />
+            <div className="carrito-contenedor relative">
+              <button
+                onClick={() => setCarritoAbierto(!carritoAbierto)}
+                aria-label="Abrir carrito"
+                aria-expanded={carritoAbierto}
+                className="relative text-[#29231F] hover:text-[#B77B68] transition-colors"
+              >
+                <ShoppingBag size={21} strokeWidth={1.5} />
 
-    {totalProductos > 0 && (
-      <span className="absolute -top-2 -right-2 flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[#29231F] text-white text-[10px]">
-        {totalProductos}
-      </span>
-    )}
-  </button>
+                {totalProductos > 0 && (
+                  <span className="absolute -top-2 -right-2 flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[#29231F] text-white text-[10px]">
+                    {totalProductos}
+                  </span>
+                )}
+              </button>
 
-  <PanelCarrito
-    abierto={carritoAbierto}
-    onCerrar={() => setCarritoAbierto(false)}
-  />
-</div>
+              <PanelCarrito
+                abierto={carritoAbierto}
+                onCerrar={() => setCarritoAbierto(false)}
+              />
+            </div>
           </div>
         </nav>
       </div>

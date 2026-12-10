@@ -1,0 +1,26 @@
+warning: in the working copy of 'prisma/schema.prisma', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/api/productos-id/[id]/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/api/productos/route.ts', LF will be replaced by CRLF the next time Git touches it
+ prisma/schema.prisma                               |  32 [32m+[m[31m-[m
+ src/app/admin/editar/[id]/page.tsx                 | 231 [32m++++++[m[31m-[m
+ src/app/admin/nuevo/page.tsx                       | 381 [32m++++++++[m[31m----[m
+ src/app/admin/page.tsx                             | 262 [32m++++++[m[31m--[m
+ src/app/api/admin/productos/[id]/route.ts          | 237 [32m+++++[m[31m---[m
+ src/app/api/admin/productos/route.ts               | 259 [32m+++++[m[31m---[m
+ .../auth/forgot-password/reset-password/route.ts   |  82 [32m++[m[31m-[m
+ src/app/api/auth/forgot-password/route.ts          |  87 [32m+[m[31m--[m
+ src/app/api/orders/route.ts                        |  25 [32m+[m[31m-[m
+ src/app/api/productos-id/[id]/route.ts             |  15 [32m+[m[31m-[m
+ src/app/api/productos/route.ts                     |   7 [32m+[m[31m-[m
+ src/app/api/user/route.ts                          |   7 [32m+[m[31m-[m
+ src/app/carrito/page.tsx                           | 262 [32m+++++[m[31m---[m
+ src/app/checkout/page.tsx                          | 590 [32m+++++++++[m[31m---------[m
+ src/app/components/Header.tsx                      |  81 [32m+[m[31m--[m
+ src/app/pedidos/page.tsx                           | 194 [32m+++[m[31m---[m
+ src/app/perfil/page.tsx                            | 677 [32m++++++++++[m[31m-----------[m
+ src/app/productos/components/PanelCarrito.tsx      |  13 [32m+[m[31m-[m
+ src/app/productos/components/ProductoCard.tsx      | 146 [32m++++[m[31m-[m
+ src/app/productos/page.tsx                         |  23 [32m+[m[31m-[m
+ src/app/productos/productos.css                    | 377 [32m+++++++++[m[31m---[m
+ src/store/cart.ts                                  |  80 [32m++[m[31m-[m
+ 22 files changed, 2606 insertions(+), 1462 deletions(-)

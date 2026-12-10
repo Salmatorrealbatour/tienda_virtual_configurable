@@ -1,29 +1,86 @@
 
+"use client";
+
+import { useState, useMemo } from "react";
 import type { Producto } from "../../data/productos";
 import { useCart } from "../../../store/cart";
 
+interface Variante {
+  id: number;
+  size?: string;
+  talla?: string;
+  stock: number;
+}
+
+interface ProductoConVariantes extends Producto {
+  variants?: Variante[];
+  variantes?: Variante[];
+}
+
 interface ProductoCardProps {
-  producto: Producto;
+  producto: ProductoConVariantes;
 }
 
 export default function ProductoCard({ producto }: ProductoCardProps) {
-  // Acciones del carrito global
   const addItem = useCart((state) => state.addItem);
   const decreaseItem = useCart((state) => state.decreaseItem);
 
-  // Consultamos cuántas unidades de este producto hay en el carrito
-  const cantidadEnCarrito = useCart(
-    (state) =>
-      state.items.find((item) => item.id === producto.id)?.cantidad ?? 0
+  const variantes = useMemo(() => {
+    return (producto.variants ?? producto.variantes ?? [])
+      .map((v) => ({
+        id: v.id,
+        talla: (v.size ?? v.talla ?? "").trim().toUpperCase(),
+        stock: v.stock,
+      }))
+      .filter((v) => v.talla !== "");
+  }, [producto.variants, producto.variantes]);
+
+  const [tallaSeleccionada, setTallaSeleccionada] = useState("");
+
+  const itemsCarrito = useCart((state) => state.items);
+
+  const varianteSeleccionada =
+    variantes.find(
+      (v) => v.talla === tallaSeleccionada && v.stock > 0
+    ) ??
+    variantes.find((v) => v.stock > 0);
+
+  const tallaActual = varianteSeleccionada?.talla ?? "";
+
+  const stockTotal = variantes.reduce(
+    (total, variante) => total + variante.stock,
+    0
   );
 
-  // Calculamos las existencias disponibles
-  const stockDisponible = Math.max(
+  // Cantidad total del producto en el carrito
+  const cantidadTotalCarrito = itemsCarrito
+    .filter((item) => item.id === producto.id)
+    .reduce((total, item) => total + item.cantidad, 0);
+
+  // Cantidad de la variante seleccionada
+  const cantidadEnCarrito = itemsCarrito.find(
+    (item) =>
+      item.id === producto.id &&
+      item.variantId === varianteSeleccionada?.id
+  )?.cantidad ?? 0;
+
+  // Stock disponible de la talla seleccionada
+  const stockTallaDisponible = Math.max(
     0,
-    producto.stock - cantidadEnCarrito
+    (varianteSeleccionada?.stock ?? 0) - cantidadEnCarrito
   );
 
-  const agotado = stockDisponible <= 0;
+  // Stock general descontando todas las tallas del carrito
+  const stockGeneralDisponible = Math.max(
+    0,
+    stockTotal - cantidadTotalCarrito
+  );
+
+  const agotado = stockGeneralDisponible <= 0;
+
+  const tallaAgotada =
+    !varianteSeleccionada ||
+    stockTallaDisponible <= 0;
 
   return (
     <article className="producto">
@@ -48,8 +105,8 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
         </p>
 
         <p className="producto-stock">
-          {stockDisponible > 0
-            ? `${stockDisponible} unidades disponibles`
+          {stockGeneralDisponible > 0
+            ? `${stockGeneralDisponible} unidades disponibles`
             : "Sin existencias"}
         </p>
 
@@ -57,18 +114,75 @@ export default function ProductoCard({ producto }: ProductoCardProps) {
           {producto.caracteristicas}
         </p>
 
+        <div className="producto-tallas">
+          <span className="producto-tallas-label">
+            Talla
+          </span>
+
+          <div className="producto-tallas-opciones">
+            {variantes.map((variante) => {
+              const cantidadTallaEnCarrito = itemsCarrito.find(
+                (item) =>
+                  item.id === producto.id &&
+                  item.variantId === variante.id
+              )?.cantidad ?? 0;
+
+              const stockDisponible =
+                variante.stock - cantidadTallaEnCarrito;
+
+              const sinStock = stockDisponible <= 0;
+
+              return (
+                <button
+                  key={variante.id}
+                  type="button"
+                  className={
+                    tallaActual === variante.talla
+                      ? "talla talla-activa"
+                      : "talla"
+                  }
+                  onClick={() =>
+                    setTallaSeleccionada(variante.talla)
+                  }
+                  disabled={variante.stock <= 0}
+                  aria-pressed={tallaActual === variante.talla}
+                >
+                  {sinStock ? (
+                    <s>{variante.talla}</s>
+                  ) : (
+                    variante.talla
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="producto-acciones">
           <button
             className="añadir"
-            onClick={() => addItem(producto)}
-            disabled={agotado}
+            onClick={() => {
+              if (!varianteSeleccionada) return;
+
+              addItem({
+                ...producto,
+                talla: varianteSeleccionada.talla,
+                variantId: varianteSeleccionada.id,
+                stockTalla: varianteSeleccionada.stock,
+              });
+            }}
+            disabled={agotado || tallaAgotada}
           >
-            {agotado ? "Agotado" : "Añadir al carrito"}
+            {agotado || tallaAgotada
+              ? "Sin stock de esta talla"
+              : "Añadir al carrito"}
           </button>
 
           <button
             className="quitar"
-            onClick={() => decreaseItem(producto.id)}
+            onClick={() =>
+              decreaseItem(producto.id, tallaActual)
+            }
             disabled={cantidadEnCarrito === 0}
           >
             Quitar

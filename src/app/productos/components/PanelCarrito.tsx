@@ -45,13 +45,12 @@ export default function PanelCarrito({
               currency: "EUR",
             })}
           </p>
-
-          {carrito.map((producto) => (
-            <ProductoCarrito
-              key={producto.id}
-              producto={producto}
-            />
-          ))}
+{carrito.map((producto) => (
+  <ProductoCarrito
+    key={`${producto.id}-${producto.variantId}`}
+    producto={producto}
+  />
+))}
 
           <button className="vaciar" onClick={clearCart}>
             Vaciar carrito
