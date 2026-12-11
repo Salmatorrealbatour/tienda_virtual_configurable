@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { storeConfig } from "@/store.tsconfig";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -15,12 +16,12 @@ export async function sendPasswordResetEmail(
   const resetUrl = `${appUrl}/restablecer-password?token=${token}`;
 
   const { data, error } = await resend.emails.send({
-    from: "ATELIER <onboarding@resend.dev>",
+    from: `${storeConfig.name} <onboarding@resend.dev>`,
     to: email,
-    subject: "Recuperación de contraseña | ATELIER",
+    subject: `Recuperación de contraseña | ${storeConfig.name}`,
     html: `
       <div style="font-family: Arial, sans-serif; background-color: #f5f1e9; padding: 40px; text-align: center;">
-        <h1 style="letter-spacing: 8px; font-family: serif;">ATELIER</h1>
+        <h1 style="letter-spacing: 8px; font-family: serif;">${storeConfig.name}</h1>
 
         <h2>Recupera tu contraseña</h2>
 
@@ -58,7 +59,7 @@ export async function sendPasswordResetEmail(
         <hr style="margin: 30px 0;">
 
         <p style="color: #777; font-size: 12px;">
-          ATELIER · Recuperación segura de cuenta
+          ${storeConfig.name} · Recuperación segura de cuenta
         </p>
       </div>
     `,
