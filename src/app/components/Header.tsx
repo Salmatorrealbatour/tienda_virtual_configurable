@@ -67,15 +67,15 @@ export default function Header() {
 
   return (
     <header className="w-full bg-[#F5F0E8] border-b border-[#E5DED3]">
-      <div className="max-w-7xl mx-auto px-8 py-6 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 md:py-6 flex flex-wrap items-center justify-between gap-y-3">
         <Link
           href="/"
-          className="text-2xl font-serif tracking-[0.25em] text-[#29231F]"
+          className="text-xl md:text-2xl font-serif tracking-[0.25em] text-[#29231F]"
         >
           {storeConfig.name}
         </Link>
 
-        <nav className="flex items-center gap-8 text-sm tracking-wide text-[#51483F]">
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 md:gap-8 text-sm tracking-wide text-[#51483F]">
           <Link
             href="/"
             className="transition-colors duration-300 hover:text-[#B77B68]"
@@ -89,14 +89,16 @@ export default function Header() {
           >
             Colección
           </Link>
-{usuario && (
-  <Link
-    href="/pedidos"
-    className="transition-colors duration-300 hover:text-[#B77B68]"
-  >
-    Mis pedidos
-  </Link>
-)}
+
+          {usuario && (
+            <Link
+              href="/pedidos"
+              className="transition-colors duration-300 hover:text-[#B77B68]"
+            >
+              Mis pedidos
+            </Link>
+          )}
+
           <div className="flex items-center gap-5">
             {!cargando && (
               <>
