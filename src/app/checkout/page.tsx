@@ -3,6 +3,7 @@
 import { useCart } from "../../store/cart";
 import { useEffect, useState } from "react";
 import Header from "@/app/components/Header";
+import { storeConfig } from "@/store.tsconfig";
 
 export default function Checkout() {
   const carrito = useCart((state) => state.items);
@@ -172,7 +173,7 @@ export default function Checkout() {
           {/* Encabezado */}
           <div className="mb-10">
             <p className="text-sm tracking-[0.3em] text-[#8C7866] mb-3">
-              ATELIER
+              {storeConfig.name}
             </p>
 
             <h1 className="text-3xl md:text-4xl font-serif text-[#29231F]">

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { storeConfig } from "@/store.tsconfig";
+import Header from "../components/Header";
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -82,45 +84,7 @@ export default function RegisterPage() {
   return (
     <main className="min-h-screen bg-[#F4F0E8] text-[#171717]">
 
-      {/* ENCABEZADO */}
-      <header className="grid grid-cols-3 items-center px-[5%] py-6 border-b border-[#D5C7B5]">
-
-        {/* NAVEGACIÓN IZQUIERDA */}
-        <nav className="flex items-center gap-6">
-          <a
-            href="/"
-            className="text-[10px] tracking-[1px] text-[#625D55] hover:text-[#A99A88] transition"
-          >
-            INICIO
-          </a>
-
-          <a
-            href="/productos"
-            className="text-[10px] tracking-[1px] text-[#625D55] hover:text-[#A99A88] transition"
-          >
-            COLECCIÓN
-          </a>
-        </nav>
-
-        {/* LOGO */}
-        <a
-          href="/"
-          className="text-center font-serif text-2xl tracking-[5px]"
-        >
-          ATELIER
-        </a>
-
-        {/* INICIAR SESIÓN */}
-        <div className="flex justify-end">
-          <a
-            href="/login"
-            className="border border-[#171717] px-5 py-3 text-[10px] tracking-[1.5px] hover:bg-[#171717] hover:text-white transition"
-          >
-            INICIAR SESIÓN
-          </a>
-        </div>
-
-      </header>
+            <Header />
 
       {/* CONTENIDO */}
       <section className="flex justify-center px-5 py-16">
@@ -131,7 +95,7 @@ export default function RegisterPage() {
           <div className="text-center mb-12">
 
             <p className="text-[#A99A88] text-[10px] tracking-[4px] mb-5">
-              ATELIER · NUEVO CLIENTE
+             {storeConfig.name} · NUEVO CLIENTE 
             </p>
 
             <h1 className="font-serif text-5xl md:text-6xl font-normal mb-5">
@@ -139,7 +103,7 @@ export default function RegisterPage() {
             </h1>
 
             <p className="text-[#777064] text-xs tracking-[1px]">
-              Forma parte de ATELIER
+             Forma parte de {storeConfig.name}
             </p>
 
           </div>

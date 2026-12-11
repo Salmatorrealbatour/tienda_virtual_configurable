@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { storeConfig } from "@/store.tsconfig";
 
 function RestablecerPasswordForm() {
   const searchParams = useSearchParams();
@@ -62,7 +63,7 @@ function RestablecerPasswordForm() {
       <section className="w-full max-w-md bg-white p-8 md:p-12 shadow-sm">
         <div className="text-center mb-10">
           <h1 className="text-3xl tracking-[0.4em] font-serif text-black">
-            ATELIER
+            {storeConfig.name}
           </h1>
 
           <p className="mt-4 text-sm tracking-wide text-gray-500">
