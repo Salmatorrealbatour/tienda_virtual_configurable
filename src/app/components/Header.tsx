@@ -89,14 +89,14 @@ export default function Header() {
           >
             Colección
           </Link>
-
-          <Link
-  href="/pedidos"
-  className="transition-colors duration-300 hover:text-[#B77B68]"
->
-  Mis pedidos
-</Link>
-
+{usuario && (
+  <Link
+    href="/pedidos"
+    className="transition-colors duration-300 hover:text-[#B77B68]"
+  >
+    Mis pedidos
+  </Link>
+)}
           <div className="flex items-center gap-5">
             {!cargando && (
               <>

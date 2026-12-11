@@ -25,6 +25,12 @@ export async function PUT(req: Request) {
 
     // Si quiere cambiar contraseña, verificar la actual
     if (newPassword) {
+      if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 72) {
+        return NextResponse.json(
+          { message: 'La contraseña debe tener entre 8 y 72 caracteres' },
+          { status: 400 }
+        );
+      }
       const valid = await bcrypt.compare(currentPassword, user.password);
       if (!valid) {
         return NextResponse.json(
@@ -38,11 +44,12 @@ export async function PUT(req: Request) {
       where: { id: decoded.id },
       data: {
         name,
-        email,
+        email: typeof email === 'string' ? email.trim().toLowerCase() : undefined,
         password: newPassword
           ? await bcrypt.hash(newPassword, 10)
           : user.password,
       },
+      select: { id: true, name: true, email: true, role: true },
     });
 
     return NextResponse.json(updated);

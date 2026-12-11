@@ -25,7 +25,7 @@ export async function POST(req: Request) {
 
     const emailNormalizado = email.trim().toLowerCase();
 
-    // Limitar intentos de inicio de sesión
+    // 1. Limitar intentos
     const limite = limitarSolicitudes(`login:${emailNormalizado}`);
 
     if (!limite.permitido) {
@@ -38,6 +38,7 @@ export async function POST(req: Request) {
       );
     }
 
+    // 2. Buscar usuario
     const user = await prisma.user.findUnique({
       where: { email: emailNormalizado },
     });
@@ -49,8 +50,7 @@ export async function POST(req: Request) {
       );
     }
 
-    limpiarSolicitudes(`login:${emailNormalizado}`);
-
+    // 3. Comprobar contraseña
     const contrasenaCorrecta = await bcrypt.compare(
       password,
       user.password
@@ -62,6 +62,9 @@ export async function POST(req: Request) {
         { status: 401 }
       );
     }
+
+    // 4. Login correcto: reiniciar el contador
+    limpiarSolicitudes(`login:${emailNormalizado}`);
 
     const secret = process.env.JWT_SECRET;
 
