@@ -3,10 +3,7 @@ import { PrismaPg} from "@prisma/adapter-pg";
 
 const connectionString = process.env.DATABASE_URL;
 
-console.log(
-  "Conexión cargada:",
-  connectionString?.replace(/\/\/.*@/, "//[OCULTO]@")
-);
+
 if (!connectionString) {
   throw new Error ("Falta configurar DATABASE_URL en el archivo.env");
 
@@ -23,7 +20,7 @@ export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     adapter,
-    log: ["query", "error", "warn"],
+   log: ["error", "warn"],
   });
 
 if (process.env.NODE_ENV !== "production") {
