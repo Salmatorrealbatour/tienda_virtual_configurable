@@ -12,26 +12,14 @@ export async function GET(req: Request) {
 
     const pedidos = await prisma.order.findMany({
       include: {
-        user: {
-          select: {
-            name: true,
-            email: true,
-          },
-        },
+        user: { select: { name: true, email: true } },
         items: {
           include: {
-            product: {
-              select: {
-                name: true,
-                imageUrl: true,
-              },
-            },
+            product: { select: { name: true, imageUrl: true } },
           },
         },
       },
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: { createdAt: "desc" },
     });
 
     return NextResponse.json(pedidos);
@@ -65,18 +53,13 @@ export async function PATCH(req: Request) {
       "DELIVERED",
     ];
 
-    if (
-      !Number.isInteger(id) ||
-      id <= 0 ||
-      !estadosValidos.includes(status)
-    ) {
+    if (!Number.isInteger(id) || id <= 0 || !estadosValidos.includes(status)) {
       return NextResponse.json(
         { message: "El pedido o el estado no son válidos" },
         { status: 400 }
       );
     }
 
-    // Buscar el pedido actual
     const pedidoActual = await prisma.order.findUnique({
       where: { id },
     });
@@ -88,7 +71,6 @@ export async function PATCH(req: Request) {
       );
     }
 
-    // Definir las transiciones permitidas
     const transiciones: Record<string, string[]> = {
       PENDING: ["PAID", "CANCELED"],
       PAID: ["SHIPPED", "CANCELED"],
@@ -106,10 +88,31 @@ export async function PATCH(req: Request) {
       );
     }
 
-    // Actualizar el pedido
-    const pedido = await prisma.order.update({
-      where: { id },
-      data: { status },
+    // Actualizar el pedido y, si se cancela, devolver el stock
+    const pedido = await prisma.$transaction(async (tx) => {
+      // La condición sobre el estado evita devolver el stock dos veces
+      const actualizado = await tx.order.update({
+        where: { id, status: pedidoActual.status },
+        data: { status },
+        include: { items: true },
+      });
+
+      if (status === "CANCELED") {
+        for (const item of actualizado.items) {
+          const data = { stock: { increment: item.quantity } };
+
+          await tx.product.update({ where: { id: item.productId }, data });
+
+          if (item.variantId) {
+            await tx.productVariant.update({
+              where: { id: item.variantId },
+              data,
+            });
+          }
+        }
+      }
+
+      return actualizado;
     });
 
     return NextResponse.json(pedido);
