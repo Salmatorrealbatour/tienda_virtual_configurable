@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { storeConfig } from "@/store.tsconfig";
 
 export default function RecuperarPasswordPage() {
   const [email, setEmail] = useState("");
@@ -44,7 +45,7 @@ export default function RecuperarPasswordPage() {
 
       <div className="w-full max-w-md">
         <h1 className="text-center text-4xl tracking-[0.25em] text-[#171717] font-serif mb-4">
-          ATELIER
+          {storeConfig.name}
         </h1>
 
         <div className="text-center mb-10">

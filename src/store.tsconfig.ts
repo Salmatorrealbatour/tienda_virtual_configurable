@@ -1,5 +1,5 @@
 export const storeConfig = {
-  name: "TU TIENDA",
+name: "ATELIER",
   tagline: "Moda y accesorios",
   logoUrl: "/logo.png",
   colors: {
