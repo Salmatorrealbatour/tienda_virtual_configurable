@@ -116,6 +116,7 @@ export default function Checkout() {
         body: JSON.stringify({
           addressId: Number(direccionSeleccionada),
           items: carrito.map((producto) => ({
+            variantId: producto.variantId,
             productId: producto.id,
             quantity: producto.cantidad,
           })),
