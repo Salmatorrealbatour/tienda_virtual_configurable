@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verificarUsuario } from "@/lib/auth";
+import { calcularEnvio} from "@/lib/pricing";
 
 const ERRORES: Record<string, string> = {
   DIRECCION_NO_VALIDA: "La dirección no existe o no te pertenece",
@@ -131,10 +132,12 @@ export async function POST(req: Request) {
         });
       }
 
+      const envio = calcularEnvio(total);
       return tx.order.create({
         data: {
           userId: auth.userId!,
-          total,
+          total: total + envio,
+          shippingCost: envio,
           addressId: direccion.id,
           shippingName: direccion.recipientName,
           shippingPhone: direccion.phone,
@@ -146,7 +149,11 @@ export async function POST(req: Request) {
           shippingCountry: direccion.country,
           items: { create: detalles },
         },
-        include: { items: { include: { product: true } } },
+       include: {
+  items: {
+    include: { product: { select: { name: true, imageUrl: true } } },
+  },
+},
       });
     });
 

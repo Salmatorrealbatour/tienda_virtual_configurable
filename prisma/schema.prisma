@@ -95,6 +95,7 @@ model Order {
   shippingProvince     String
   shippingStreet       String
   shippingAddress      Address?    @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  shippingCost         Int         @default(0)
   user                 User        @relation(fields: [userId], references: [id], onDelete: Restrict)
   items                OrderItem[]
 

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { createPasswordResetData } from "@/lib/password-reset";
 import { limitarSolicitudes } from "@/lib/rate-limit";
 
+
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const GENERIC_MESSAGE =

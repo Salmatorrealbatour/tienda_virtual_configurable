@@ -4,6 +4,7 @@ import { useCart } from "../../store/cart";
 import { useEffect, useState } from "react";
 import Header from "@/app/components/Header";
 import { storeConfig } from "@/store.tsconfig";
+import { calcularEnvio } from "@/lib/pricing";
 
 export default function Checkout() {
   const carrito = useCart((state) => state.items);
@@ -60,11 +61,13 @@ export default function Checkout() {
     cargarDatos();
   }, []);
 
-  // Calcular subtotal
+  // Calcular subtotal, envío y total
   const totalPrecio = carrito.reduce(
     (total, producto) => total + producto.precio * producto.cantidad,
     0
   );
+  const envio = calcularEnvio(Math.round(totalPrecio * 100)) / 100;
+  const totalConEnvio = totalPrecio + envio;
 
   // Obtener dirección seleccionada
   const direccionElegida = direcciones.find(
@@ -476,7 +479,9 @@ export default function Checkout() {
 
                     <div className="flex justify-between text-sm text-[#786B61] mb-3">
                       <span>Envío</span>
-                      <span>Por calcular</span>
+                      <span>
+                        {envio === 0 ? "Gratis" : `${envio.toFixed(2)} €`}
+                      </span>
                     </div>
 
                     <div className="flex justify-between items-center pt-4 border-t border-[#E7DDD3]">
@@ -485,16 +490,10 @@ export default function Checkout() {
                       </span>
 
                       <span className="text-xl font-semibold text-[#29231F]">
-                        {totalPrecio.toFixed(2)} €
+                        {totalConEnvio.toFixed(2)} €
                       </span>
                     </div>
                   </div>
-
-                  <p className="text-xs text-[#786B61] mt-5 leading-relaxed">
-                    El importe mostrado corresponde al subtotal de los
-                    productos. Los gastos de envío aún no están
-                    implementados.
-                  </p>
                 </div>
               </aside>
             </div>
