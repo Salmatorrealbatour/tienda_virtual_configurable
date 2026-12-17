@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -33,6 +34,20 @@ type Pedido = {
   }[];
 };
 
+type Estadisticas = {
+  totalProductos: number;
+  totalClientes: number;
+  totalPedidos: number;
+  pedidosPendientes: number;
+  facturacion: number;
+  productosAgotados: number;
+  productosStockBajo: number;
+};
+type VentaMensual = {
+  mes: string;
+  total: number;
+};
+
 const estadosPedido: Record<Pedido["status"], string> = {
   PENDING: "Pendiente",
   PAID: "Pagado",
@@ -59,6 +74,14 @@ function formatoFecha(fecha: string) {
 export default function AdminPage() {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
+  const [ventasMensuales, setVentasMensuales] =
+  useState<VentaMensual[]>([]);
+
+  const [estadisticas, setEstadisticas] =
+    useState<Estadisticas | null>(null);
+
+  const [cargandoEstadisticas, setCargandoEstadisticas] =
+    useState(true);
 
   const [cargandoProductos, setCargandoProductos] = useState(true);
   const [cargandoPedidos, setCargandoPedidos] = useState(true);
@@ -75,22 +98,6 @@ export default function AdminPage() {
 
     return coincideNombre && coincideStock;
   });
-
-  const productosStockBajo = productos.filter(
-    (p) => p.stock <= 5
-  ).length;
-
-  const pedidosPagados = pedidos.filter(
-    (p) =>
-      p.status === "PAID" ||
-      p.status === "SHIPPED" ||
-      p.status === "DELIVERED"
-  );
-
-  const ingresos = pedidosPagados.reduce(
-    (total, pedido) => total + pedido.total,
-    0
-  );
 
   useEffect(() => {
     async function cargarProductos() {
@@ -131,19 +138,54 @@ export default function AdminPage() {
       }
     }
 
+    async function cargarEstadisticas() {
+      try {
+        const res = await fetch("/api/admin/estadisticas");
+
+        if (!res.ok) {
+          throw new Error("Error al cargar estadísticas");
+        }
+
+        const data = await res.json();
+
+        setEstadisticas(data);
+      } catch (error) {
+        console.error("Error al cargar estadísticas:", error);
+      } finally {
+        setCargandoEstadisticas(false);
+      }
+    }
+    async function cargarVentasMensuales() {
+      try {
+        const res = await fetch("/api/admin/ventas-mensuales");
+
+        if (!res.ok) {
+          throw new Error("Error al cargar las ventas mensuales");
+        }
+
+        const data = await res.json();
+        setVentasMensuales(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Error al cargar ventas mensuales:", error);
+        setVentasMensuales([]);
+      }
+    }
+
     cargarProductos();
     cargarPedidos();
+    cargarEstadisticas();
+    cargarVentasMensuales();
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#F4F0E8] px-6 py-12">
+    <main className="min-h-screen bg-[#F4F0E8] px-6 py-12 font-sans">
       <div className="max-w-6xl mx-auto">
         <Header />
 
         {/* Cabecera */}
         <header className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-6 mb-12">
           <div>
-            <h1 className="text-4xl font-serif text-[#171717]">
+            <h1 className="text-4xl font-sans text-[#171717]">
               Panel de administración
             </h1>
 
@@ -160,18 +202,81 @@ export default function AdminPage() {
           </a>
         </header>
 
+
+{/* Gráfico de ventas mensuales */}
+        <section className="bg-white border border-[#E5DED4] p-6 sm:p-8 mb-12">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-8">
+            <div>
+              <h2 className="text-xl font-semibold text-[#171717]">
+                Ventas de los últimos 6 meses
+              </h2>
+              <p className="text-sm text-[#8A8177] mt-2">
+                Facturación de pedidos pagados, enviados y entregados
+              </p>
+            </div>
+          </div>
+
+          {ventasMensuales.length === 0 ? (
+            <div className="h-64 flex items-center justify-center text-sm text-[#777]">
+              No hay datos de ventas disponibles.
+            </div>
+          ) : (
+            <div className="h-64 flex items-end gap-3 sm:gap-6 border-b border-[#E5DED4] pb-2">
+              {ventasMensuales.map((venta) => {
+                const maxVentas = Math.max(
+                  ...ventasMensuales.map((v) => v.total),
+                  1
+                );
+                const altura = (venta.total / maxVentas) * 100;
+
+                return (
+                  <div
+                    key={venta.mes}
+                    className="flex flex-col items-center justify-end flex-1 h-full min-w-0"
+                  >
+                    <span className="text-[11px] sm:text-xs text-[#555] mb-2 text-center whitespace-nowrap">
+                      {formatoPrecio(venta.total)}
+                    </span>
+
+                    <div className="w-full max-w-14 flex-1 flex items-end">
+                      <div
+                        className="w-full bg-[#9A8873] hover:bg-[#171717] rounded-t-sm transition-colors duration-300"
+                        style={{
+                          height: `${venta.total > 0 ? Math.max(altura, 4) : 2}%`,
+                        }}
+                        title={`${venta.mes}: ${formatoPrecio(venta.total)}`}
+                      />
+                    </div>
+
+                    <span className="text-[11px] sm:text-xs text-[#777] mt-3 text-center capitalize">
+                      {venta.mes}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+
+
         {/* Estadísticas */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+          {/* Productos registrados */}
           <div className="bg-white border border-[#E5DED4] p-6">
             <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
               Productos registrados
             </p>
 
-            <p className="text-3xl font-serif text-[#171717]">
-              {cargandoProductos ? "—" : productos.length}
+            <p className="text-3xl font-sans text-[#171717]">
+              {cargandoEstadisticas
+                ? "—"
+                : estadisticas?.totalProductos ?? 0}
             </p>
           </div>
+          
 
+          {/* Productos con stock bajo */}
           <button
             type="button"
             onClick={() => setFiltrarStockBajo(!filtrarStockBajo)}
@@ -186,13 +291,15 @@ export default function AdminPage() {
             </p>
 
             <p
-              className={`text-3xl font-serif ${
-                productosStockBajo > 0
+              className={`text-3xl font-sans ${
+                (estadisticas?.productosStockBajo ?? 0) > 0
                   ? "text-amber-600"
                   : "text-[#171717]"
               }`}
             >
-              {cargandoProductos ? "—" : productosStockBajo}
+              {cargandoEstadisticas
+                ? "—"
+                : estadisticas?.productosStockBajo ?? 0}
             </p>
 
             <p className="text-xs text-[#777] mt-2">
@@ -202,27 +309,72 @@ export default function AdminPage() {
             </p>
           </button>
 
+          {/* Pedidos registrados */}
           <div className="bg-white border border-[#E5DED4] p-6">
             <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
               Pedidos registrados
             </p>
 
-            <p className="text-3xl font-serif text-[#171717]">
-              {cargandoPedidos ? "—" : pedidos.length}
+            <p className="text-3xl font-sans text-[#171717]">
+              {cargandoEstadisticas
+                ? "—"
+                : estadisticas?.totalPedidos ?? 0}
             </p>
           </div>
 
+          {/* Ingresos */}
           <div className="bg-white border border-[#E5DED4] p-6">
             <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
               Ingresos de pedidos válidos
             </p>
 
-            <p className="text-3xl font-serif text-[#171717]">
-              {cargandoPedidos ? "—" : formatoPrecio(ingresos)}
+            <p className="text-3xl font-sans text-[#171717]">
+              {cargandoEstadisticas
+                ? "—"
+                : formatoPrecio(estadisticas?.facturacion ?? 0)}
             </p>
 
             <p className="text-xs text-[#777] mt-2">
               Pagados, enviados y entregados
+            </p>
+          </div>
+
+          {/* Clientes registrados */}
+          <div className="bg-white border border-[#E5DED4] p-6">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
+              Clientes registrados
+            </p>
+
+            <p className="text-3xl font-sans text-[#171717]">
+              {cargandoEstadisticas
+                ? "—"
+                : estadisticas?.totalClientes ?? 0}
+            </p>
+          </div>
+
+          {/* Pedidos pendientes */}
+          <div className="bg-white border border-[#E5DED4] p-6">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
+              Pedidos pendientes
+            </p>
+
+            <p className="text-3xl font-sans text-amber-600">
+              {cargandoEstadisticas
+                ? "—"
+                : estadisticas?.pedidosPendientes ?? 0}
+            </p>
+          </div>
+
+          {/* Productos agotados */}
+          <div className="bg-white border border-[#E5DED4] p-6">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#9A8873] mb-2">
+              Productos agotados
+            </p>
+
+            <p className="text-3xl font-sans text-red-600">
+              {cargandoEstadisticas
+                ? "—"
+                : estadisticas?.productosAgotados ?? 0}
             </p>
           </div>
         </section>
@@ -230,7 +382,7 @@ export default function AdminPage() {
         {/* Pedidos recientes */}
         <section className="mb-12">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-5">
-            <h2 className="text-lg font-serif text-[#171717]">
+            <h2 className="text-lg font-sans text-[#171717]">
               Pedidos recientes
             </h2>
 
@@ -260,15 +412,19 @@ export default function AdminPage() {
                     <th className="px-5 py-4 font-medium text-[#9A8873]">
                       Pedido
                     </th>
+
                     <th className="px-5 py-4 font-medium text-[#9A8873]">
                       Cliente
                     </th>
+
                     <th className="px-5 py-4 font-medium text-[#9A8873]">
                       Fecha
                     </th>
+
                     <th className="px-5 py-4 font-medium text-[#9A8873]">
                       Importe
                     </th>
+
                     <th className="px-5 py-4 font-medium text-[#9A8873]">
                       Estado
                     </th>
@@ -289,6 +445,7 @@ export default function AdminPage() {
                         <p className="text-[#171717]">
                           {pedido.user.name || "Sin nombre"}
                         </p>
+
                         <p className="text-xs text-[#8A8177] mt-1">
                           {pedido.user.email}
                         </p>
@@ -328,7 +485,7 @@ export default function AdminPage() {
         {/* Inventario */}
         <section>
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-5">
-            <h2 className="text-lg font-serif text-[#171717]">
+            <h2 className="text-lg font-sans text-[#171717]">
               Inventario
             </h2>
 
