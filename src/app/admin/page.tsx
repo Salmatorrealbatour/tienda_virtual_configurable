@@ -94,7 +94,7 @@ export default function AdminPage() {
       .toLowerCase()
       .includes(busqueda.toLowerCase());
 
-    const coincideStock = filtrarStockBajo ? p.stock <= 5 : true;
+   const coincideStock = filtrarStockBajo ? p.stock > 0 && p.stock <= 5 : true;
 
     return coincideNombre && coincideStock;
   });
