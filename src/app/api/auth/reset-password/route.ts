@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { hashResetToken } from "@/lib/password-reset";
 
+const ENLACE_INVALIDO = "El enlace es inválido o ha caducado.";
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -36,17 +38,20 @@ export async function POST(req: Request) {
     });
 
     if (!user) {
-      return NextResponse.json(
-        { message: "El enlace es inválido o ha caducado." },
-        { status: 400 }
-      );
+      return NextResponse.json({ message: ENLACE_INVALIDO }, { status: 400 });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    await prisma.user.update({
+    // Repetimos la condición del token en el update: si dos peticiones
+    // llegan a la vez con el mismo enlace, solo una consigue cambiar la fila.
+    const resultado = await prisma.user.updateMany({
       where: {
         id: user.id,
+        resetPasswordToken: hashedToken,
+        resetPasswordExpires: {
+          gt: new Date(),
+        },
       },
       data: {
         password: hashedPassword,
@@ -54,6 +59,10 @@ export async function POST(req: Request) {
         resetPasswordExpires: null,
       },
     });
+
+    if (resultado.count !== 1) {
+      return NextResponse.json({ message: ENLACE_INVALIDO }, { status: 400 });
+    }
 
     return NextResponse.json({
       message:

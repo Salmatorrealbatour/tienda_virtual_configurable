@@ -1,4 +1,3 @@
-
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verificarAdministrador } from '@/lib/auth';
@@ -14,11 +13,18 @@ export async function GET(req: Request) {
       return auth.respuesta;
     }
 
+    // Por defecto devuelve los productos activos.
+    // Con ?estado=archivados devuelve los archivados.
+    const { searchParams } = new URL(req.url);
+    const archivados = searchParams.get('estado') === 'archivados';
+
     const productos = await prisma.product.findMany({
+      where: { active: !archivados },
+      orderBy: { id: 'desc' },
       include: {
+        category: true,
         variants: true,
       },
-      orderBy: { id: 'desc' },
     });
 
     return NextResponse.json(productos);

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -43,10 +42,13 @@ type Estadisticas = {
   productosAgotados: number;
   productosStockBajo: number;
 };
+
 type VentaMensual = {
   mes: string;
   total: number;
 };
+
+type Vista = "activos" | "archivados";
 
 const estadosPedido: Record<Pedido["status"], string> = {
   PENDING: "Pendiente",
@@ -74,51 +76,111 @@ function formatoFecha(fecha: string) {
 export default function AdminPage() {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
-  const [ventasMensuales, setVentasMensuales] =
-  useState<VentaMensual[]>([]);
+  const [ventasMensuales, setVentasMensuales] = useState<VentaMensual[]>([]);
 
-  const [estadisticas, setEstadisticas] =
-    useState<Estadisticas | null>(null);
+  const [estadisticas, setEstadisticas] = useState<Estadisticas | null>(null);
 
-  const [cargandoEstadisticas, setCargandoEstadisticas] =
-    useState(true);
-
+  const [cargandoEstadisticas, setCargandoEstadisticas] = useState(true);
   const [cargandoProductos, setCargandoProductos] = useState(true);
   const [cargandoPedidos, setCargandoPedidos] = useState(true);
 
   const [busqueda, setBusqueda] = useState("");
   const [filtrarStockBajo, setFiltrarStockBajo] = useState(false);
 
+  // Vista del inventario: productos activos o archivados
+  const [vista, setVista] = useState<Vista>("activos");
+  const [reactivandoId, setReactivandoId] = useState<number | null>(null);
+
   const productosFiltrados = productos.filter((p) => {
     const coincideNombre = p.name
       .toLowerCase()
       .includes(busqueda.toLowerCase());
 
-   const coincideStock = filtrarStockBajo ? p.stock > 0 && p.stock <= 5 : true;
+    const coincideStock = filtrarStockBajo
+      ? p.stock > 0 && p.stock <= 5
+      : true;
 
     return coincideNombre && coincideStock;
   });
 
-  useEffect(() => {
-    async function cargarProductos() {
-      try {
-        const res = await fetch("/api/admin/productos");
+  // Carga el inventario según la vista elegida
+  async function cargarProductos(estado: Vista) {
+    setCargandoProductos(true);
 
-        if (!res.ok) {
-          throw new Error("Error al cargar productos");
-        }
+    try {
+      const url =
+        estado === "archivados"
+          ? "/api/admin/productos?estado=archivados"
+          : "/api/admin/productos";
 
-        const data = await res.json();
+      const res = await fetch(url);
 
-        setProductos(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Error al cargar productos:", error);
-        setProductos([]);
-      } finally {
-        setCargandoProductos(false);
+      if (!res.ok) {
+        throw new Error("Error al cargar productos");
       }
-    }
 
+      const data = await res.json();
+
+      setProductos(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Error al cargar productos:", error);
+      setProductos([]);
+    } finally {
+      setCargandoProductos(false);
+    }
+  }
+
+  async function cargarEstadisticas() {
+    try {
+      const res = await fetch("/api/admin/estadisticas");
+
+      if (!res.ok) {
+        throw new Error("Error al cargar estadísticas");
+      }
+
+      const data = await res.json();
+
+      setEstadisticas(data);
+    } catch (error) {
+      console.error("Error al cargar estadísticas:", error);
+    } finally {
+      setCargandoEstadisticas(false);
+    }
+  }
+
+  // Reactivar un producto archivado
+  async function reactivarProducto(id: number) {
+    if (reactivandoId !== null) return;
+
+    setReactivandoId(id);
+
+    try {
+      const res = await fetch(`/api/admin/productos/reactivar/${id}`, {
+        method: "PATCH",
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || "No se pudo reactivar el producto");
+        return;
+      }
+
+      // Actualizar la lista y las tarjetas de estadísticas
+      await Promise.all([cargarProductos(vista), cargarEstadisticas()]);
+    } catch (error) {
+      console.error("Error al reactivar el producto:", error);
+      alert("No se pudo reactivar el producto");
+    } finally {
+      setReactivandoId(null);
+    }
+  }
+
+  // El inventario se vuelve a cargar cada vez que cambia la vista
+  useEffect(() => {
+    cargarProductos(vista);
+  }, [vista]);
+
+  useEffect(() => {
     async function cargarPedidos() {
       try {
         const res = await fetch("/api/admin/ordenes");
@@ -138,23 +200,6 @@ export default function AdminPage() {
       }
     }
 
-    async function cargarEstadisticas() {
-      try {
-        const res = await fetch("/api/admin/estadisticas");
-
-        if (!res.ok) {
-          throw new Error("Error al cargar estadísticas");
-        }
-
-        const data = await res.json();
-
-        setEstadisticas(data);
-      } catch (error) {
-        console.error("Error al cargar estadísticas:", error);
-      } finally {
-        setCargandoEstadisticas(false);
-      }
-    }
     async function cargarVentasMensuales() {
       try {
         const res = await fetch("/api/admin/ventas-mensuales");
@@ -171,7 +216,6 @@ export default function AdminPage() {
       }
     }
 
-    cargarProductos();
     cargarPedidos();
     cargarEstadisticas();
     cargarVentasMensuales();
@@ -202,8 +246,7 @@ export default function AdminPage() {
           </a>
         </header>
 
-
-{/* Gráfico de ventas mensuales */}
+        {/* Gráfico de ventas mensuales */}
         <section className="bg-white border border-[#E5DED4] p-6 sm:p-8 mb-12">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-8">
             <div>
@@ -258,8 +301,6 @@ export default function AdminPage() {
           )}
         </section>
 
-
-
         {/* Estadísticas */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
           {/* Productos registrados */}
@@ -274,12 +315,14 @@ export default function AdminPage() {
                 : estadisticas?.totalProductos ?? 0}
             </p>
           </div>
-          
 
           {/* Productos con stock bajo */}
           <button
             type="button"
-            onClick={() => setFiltrarStockBajo(!filtrarStockBajo)}
+            onClick={() => {
+              setVista("activos");
+              setFiltrarStockBajo(!filtrarStockBajo);
+            }}
             className={`w-full text-left bg-white border p-6 transition hover:border-[#C5B5A2] ${
               filtrarStockBajo
                 ? "border-[#9A8873]"
@@ -490,8 +533,31 @@ export default function AdminPage() {
             </h2>
 
             <p className="text-xs text-[#777]">
-              {productos.length} productos
+              {productos.length}{" "}
+              {vista === "activos" ? "productos" : "productos archivados"}
             </p>
+          </div>
+
+          {/* Pestañas: activos / archivados */}
+          <div className="flex gap-2 mb-6">
+            {(["activos", "archivados"] as const).map((opcion) => (
+              <button
+                key={opcion}
+                type="button"
+                onClick={() => {
+                  setVista(opcion);
+                  setFiltrarStockBajo(false);
+                  setBusqueda("");
+                }}
+                className={`px-4 py-2 text-sm border transition ${
+                  vista === opcion
+                    ? "bg-[#171717] text-white border-[#171717]"
+                    : "bg-white text-[#555] border-[#E5DED4] hover:border-[#C5B5A2]"
+                }`}
+              >
+                {opcion === "activos" ? "Activos" : "Archivados"}
+              </button>
+            ))}
           </div>
 
           {/* Buscador */}
@@ -512,16 +578,24 @@ export default function AdminPage() {
             </div>
           ) : productos.length === 0 ? (
             <div className="bg-white border border-[#E5DED4] p-10 text-center">
-              <p className="text-[#777] text-sm">
-                No hay productos registrados.
-              </p>
+              {vista === "activos" ? (
+                <>
+                  <p className="text-[#777] text-sm">
+                    No hay productos registrados.
+                  </p>
 
-              <a
-                href="/admin/nuevo"
-                className="inline-block mt-5 text-sm underline underline-offset-4"
-              >
-                Crear el primer producto
-              </a>
+                  <a
+                    href="/admin/nuevo"
+                    className="inline-block mt-5 text-sm underline underline-offset-4"
+                  >
+                    Crear el primer producto
+                  </a>
+                </>
+              ) : (
+                <p className="text-[#777] text-sm">
+                  No hay productos archivados.
+                </p>
+              )}
             </div>
           ) : productosFiltrados.length === 0 ? (
             <div className="bg-white border border-[#E5DED4] p-10 text-center">
@@ -542,7 +616,9 @@ export default function AdminPage() {
                         <img
                           src={p.imageUrl}
                           alt={p.name}
-                          className="w-full h-full object-cover"
+                          className={`w-full h-full object-cover ${
+                            vista === "archivados" ? "opacity-60" : ""
+                          }`}
                         />
                       ) : (
                         <span className="text-xs text-[#9A8873]">
@@ -578,19 +654,34 @@ export default function AdminPage() {
                   </div>
 
                   <div className="flex items-center gap-5">
-                    <a
-                      href={`/admin/editar/${p.id}`}
-                      className="text-sm text-[#171717] hover:underline underline-offset-4"
-                    >
-                      Editar
-                    </a>
+                    {vista === "archivados" ? (
+                      <button
+                        type="button"
+                        onClick={() => reactivarProducto(p.id)}
+                        disabled={reactivandoId !== null}
+                        className="text-sm text-[#171717] border border-[#171717] px-4 py-2 hover:bg-[#171717] hover:text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {reactivandoId === p.id
+                          ? "Reactivando..."
+                          : "Reactivar"}
+                      </button>
+                    ) : (
+                      <>
+                        <a
+                          href={`/admin/editar/${p.id}`}
+                          className="text-sm text-[#171717] hover:underline underline-offset-4"
+                        >
+                          Editar
+                        </a>
 
-                    <a
-                      href={`/admin/eliminar/${p.id}`}
-                      className="text-sm text-red-600 hover:underline underline-offset-4"
-                    >
-                      Eliminar
-                    </a>
+                        <a
+                          href={`/admin/eliminar/${p.id}`}
+                          className="text-sm text-red-600 hover:underline underline-offset-4"
+                        >
+                          Eliminar
+                        </a>
+                      </>
+                    )}
                   </div>
                 </article>
               ))}
