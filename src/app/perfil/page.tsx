@@ -1,7 +1,7 @@
 
 "use client";
 
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 import Header from "@/app/components/Header";
 import "./perfil.css";
 import { useEffect, useState } from "react";

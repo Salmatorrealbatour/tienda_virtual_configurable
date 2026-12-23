@@ -1,4 +1,4 @@
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 
 // Todo en céntimos
 export function calcularEnvio(subtotalCentimos: number): number {

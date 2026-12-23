@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Header from "./components/Header";
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 
 export default function ProductHome() {
   return (

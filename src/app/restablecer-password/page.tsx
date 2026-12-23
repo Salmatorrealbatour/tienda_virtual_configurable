@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 
 function RestablecerPasswordForm() {
   const searchParams = useSearchParams();

@@ -1,12 +1,8 @@
-
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 import { createPasswordResetData } from "@/lib/password-reset";
 import { limitarSolicitudes } from "@/lib/rate-limit";
-
-
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 const GENERIC_MESSAGE =
   "Si el correo existe, te hemos enviado instrucciones para recuperar tu contraseña.";
@@ -45,6 +41,23 @@ export async function POST(req: Request) {
       );
     }
 
+    // Comprobamos la configuración antes de crear ningún token.
+    // Al usuario siempre le respondemos lo mismo, exista o no el correo
+    // y funcione o no el envío, para no revelar qué cuentas existen.
+    const apiKey = process.env.RESEND_API_KEY;
+    const baseUrl =
+      process.env.APP_URL ??
+      (process.env.NODE_ENV === "production"
+        ? undefined
+        : "http://localhost:3000");
+
+    if (!apiKey || !baseUrl) {
+      console.error(
+        "Falta configurar RESEND_API_KEY o APP_URL para enviar el correo de recuperación"
+      );
+      return NextResponse.json({ message: GENERIC_MESSAGE });
+    }
+
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
       select: { id: true, email: true },
@@ -64,10 +77,12 @@ export async function POST(req: Request) {
       },
     });
 
-    const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
     const resetUrl = `${baseUrl}/restablecer-password?token=${token}`;
 
     try {
+      // El cliente se crea aquí, al recibir la petición, y no al cargar el archivo
+      const resend = new Resend(apiKey);
+
       const result = await resend.emails.send({
         from: "Atelier <onboarding@resend.dev>",
         to: user.email,
@@ -83,6 +98,7 @@ export async function POST(req: Request) {
         throw new Error(result.error.message);
       }
     } catch (emailError) {
+      // Si el correo no sale, no dejamos un token válido que nadie recibió
       await prisma.user.update({
         where: { id: user.id },
         data: {
@@ -96,11 +112,10 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ message: GENERIC_MESSAGE });
   } catch (error) {
+    // El error real queda en el registro del servidor,
+    // pero la respuesta es la misma que si todo hubiera ido bien.
     console.error("Error en forgot-password:", error);
 
-    return NextResponse.json(
-      { message: GENERIC_MESSAGE },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: GENERIC_MESSAGE });
   }
 }

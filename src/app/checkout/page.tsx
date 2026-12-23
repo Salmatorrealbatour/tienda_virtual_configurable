@@ -3,7 +3,7 @@
 import { useCart } from "../../store/cart";
 import { useEffect, useState } from "react";
 import Header from "@/app/components/Header";
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 import { calcularEnvio } from "@/lib/pricing";
 
 export default function Checkout() {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 import Header from "../components/Header";
 
 export default function RegisterPage() {
@@ -102,7 +102,7 @@ export default function RegisterPage() {
               Crear cuenta
             </h1>
 
-            <p className="text-[#777064] text-xs tracking-[1px]">
+            <p className="text-[#777064] text-xs tracking-[1px]"> 
              Forma parte de {storeConfig.name}
             </p>
 

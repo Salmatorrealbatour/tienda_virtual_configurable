@@ -1,6 +1,6 @@
 "use client";
 
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 import Link from "next/link";
 import PanelCarrito from "../productos/components/PanelCarrito";
 import { useEffect, useState } from "react";

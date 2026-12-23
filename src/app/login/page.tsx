@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Header from "../components/Header";
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: "", password: "" });

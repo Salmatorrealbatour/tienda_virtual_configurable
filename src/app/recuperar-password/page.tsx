@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 
 export default function RecuperarPasswordPage() {
   const [email, setEmail] = useState("");

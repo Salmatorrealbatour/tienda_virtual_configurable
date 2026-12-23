@@ -1,7 +1,20 @@
 import { Resend } from "resend";
-import { storeConfig } from "@/store.tsconfig";
+import { storeConfig } from "@/store.config";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+let cliente: Resend | null = null;
+
+// El cliente se crea la primera vez que se necesita, no al cargar el archivo,
+// para que el build no falle si todavía no existe RESEND_API_KEY.
+function getResend() {
+  const apiKey = process.env.RESEND_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("Falta configurar RESEND_API_KEY");
+  }
+
+  cliente ??= new Resend(apiKey);
+  return cliente;
+}
 
 export async function sendPasswordResetEmail(
   email: string,
@@ -15,7 +28,7 @@ export async function sendPasswordResetEmail(
 
   const resetUrl = `${appUrl}/restablecer-password?token=${token}`;
 
-  const { data, error } = await resend.emails.send({
+  const { data, error } = await getResend().emails.send({
     from: `${storeConfig.name} <onboarding@resend.dev>`,
     to: email,
     subject: `Recuperación de contraseña | ${storeConfig.name}`,
